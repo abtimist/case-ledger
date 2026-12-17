@@ -28,6 +28,29 @@
   color: var(--text);
   background: var(--bg);
 }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fff;
+  --panel: #f5f7f9;
+  --surface: #f1f4f7;
+  --line: #dbe0e5;
+  --edge: #b4bfca;
+  --text: #19222d;
+  --sub: #384553;
+  --muted: #566475;
+  --accent: #3d6511;
+  --ink: #fff;
+  --wash: #f1f8e5;
+  --stroke: #91b364;
+  --red: #ae1e30;
+  --orange: #894405;
+  --blue: #0e5ca9;
+  --mint: #006959;
+  --violet: #6c3baa;
+}
+:root[data-theme="light"] button.primary:not(:disabled):hover {
+  background: #324f0f;
+}
 * {
   box-sizing: border-box;
   scrollbar-width: thin;
@@ -204,9 +227,19 @@ button.primary:not(:disabled):hover {
   gap: 12px;
   padding: 0 24px;
 }
-.brand svg {
+.brand > svg {
   color: var(--accent);
   width: 25px;
+}
+.brand .theme {
+  margin-left: auto;
+}
+.theme {
+  color: var(--sub);
+}
+.theme svg {
+  width: 18px;
+  height: 18px;
 }
 nav {
   padding: 22px 12px 12px;
@@ -724,8 +757,19 @@ fieldset h3 {
   font-size: 13px;
   min-height: 38px;
 }
+.option {
+  position: relative;
+}
 .option .check {
   margin: 0;
+  position: static;
+}
+.option:hover .check span {
+  border-color: var(--accent);
+}
+.option:hover {
+  background: var(--surface);
+  border-radius: 6px;
 }
 .option code {
   color: var(--muted);
@@ -781,7 +825,7 @@ footer {
   .toolbar .crumb {
     display: none;
   }
-  .toolbar > :first-child + span + svg {
+  .toolbar .separator {
     display: none;
   }
 }
@@ -797,7 +841,7 @@ footer {
     gap: 6px;
     min-height: 60px;
   }
-  .toolbar > :first-child + span + svg,
+  .toolbar .separator,
   .back {
     display: flex;
   }
@@ -839,7 +883,7 @@ footer {
 }
 @media (max-width: 370px) {
   .toolbar code,
-  .toolbar > :first-child + span + svg,
+  .toolbar .separator,
   .filter > svg:first-child {
     display: none;
   }

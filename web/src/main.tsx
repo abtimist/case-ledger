@@ -7,6 +7,8 @@ import {
   Download,
   Inbox,
   LoaderCircle,
+  Sun,
+  Moon,
   Search,
   TriangleAlert,
 } from "lucide-react";
@@ -20,6 +22,41 @@ import {
 import { Investigation } from "./Investigation";
 import "@fontsource-variable/inter";
 import "./style.css";
+
+const themeKey = "case-ledger.theme";
+function preferredTheme() {
+  try {
+    return localStorage.getItem(themeKey) === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+document.documentElement.dataset.theme = preferredTheme();
+
+function ThemeButton() {
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme);
+  const next = theme === "dark" ? "light" : "dark";
+  const label = "Switch to " + next + " mode";
+  function toggle() {
+    document.documentElement.dataset.theme = next;
+    setTheme(next);
+    try {
+      localStorage.setItem(themeKey, next);
+    } catch {
+      /* A session-only theme still works when storage is disabled. */
+    }
+  }
+  return (
+    <button
+      className="icon theme"
+      onClick={toggle}
+      aria-label={label}
+      title={label}
+    >
+      {theme === "dark" ? <Sun /> : <Moon />}
+    </button>
+  );
+}
 
 function Status({ failed, retry }: { failed?: boolean; retry: () => void }) {
   return failed ? (
@@ -97,7 +134,7 @@ function Queue({ tickets, active }: { tickets: Ticket[]; active?: string }) {
   );
 }
 
-function CaseView({ id }: { id: string }) {
+function CaseView({ id, compact }: { id: string; compact: boolean }) {
   const {
     data: item,
     failed,
@@ -135,7 +172,7 @@ function CaseView({ id }: { id: string }) {
         <span className="crumb row">
           Workspace <ChevronRight /> Inbox
         </span>
-        <ChevronRight />
+        <ChevronRight className="separator" />
         <code>{id}</code>
         <button
           className="export"
@@ -150,6 +187,7 @@ function CaseView({ id }: { id: string }) {
           <Download />
           Export handoff
         </button>
+        {compact && <ThemeButton />}
       </div>
       {exportError && (
         <div role="alert">Handoff download failed. Try exporting again.</div>
@@ -197,7 +235,11 @@ function App() {
       window.removeEventListener("hashchange", navigate);
     };
   }, []);
-  const active = hash || (!compact ? data?.[0]?.id : undefined);
+  const active = /^CL-\d{4}$/.test(hash)
+    ? hash
+    : !compact
+      ? data?.[0]?.id
+      : undefined;
   return (
     <div className="shell">
       {(!compact || !active) && (
@@ -210,6 +252,7 @@ function App() {
               />
             </svg>
             Case Ledger
+            <ThemeButton />
           </div>
           {data ? (
             <Queue tickets={data} active={active} />
@@ -222,7 +265,7 @@ function App() {
           </div>
         </aside>
       )}
-      {active && <CaseView key={active} id={active} />}
+      {active && <CaseView key={active} id={active} compact={compact} />}
     </div>
   );
 }

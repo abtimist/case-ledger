@@ -185,3 +185,34 @@ test("Preserve cited disagreement in the workspace and downloaded handoff", asyn
   expect(markdown).toContain("[E504](#e504)");
   expect(markdown).toContain("[E502](#e502)");
 });
+
+test("Keep appearance across reload and navigate the dialog by keyboard at tablet width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/#CL-2045");
+  await page
+    .getByRole("button", { name: "Switch to light mode" })
+    .press("Enter");
+  await page.reload();
+  await expect(page.getByLabel("Switch to dark mode")).toBeVisible();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await page.getByLabel("Cite E402").check();
+  await accessibility(page);
+  const add = page.getByRole("button", { name: /Add finding/ });
+  await add.press("Enter");
+  await expect(page.getByRole("dialog").getByLabel("Cancel")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Observation" })).toBeFocused();
+  await accessibility(page);
+  await page.keyboard.press("Escape");
+  await expect(add).toBeFocused();
+  for (const width of [1280, 1024, 820, 760, 390, 375, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect(page.getByLabel("Switch to dark mode")).toBeVisible();
+    await noOverflow(page);
+  }
+  await page.getByLabel("Switch to dark mode").click();
+  await page.getByRole("link", { name: "Inbox" }).click();
+  await expect(page.getByLabel("Switch to light mode")).toBeVisible();
+});

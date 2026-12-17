@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   CircleHelp,
@@ -32,7 +32,7 @@ function Editor({
   const [error, setError] = useState(false);
   const [note, setNote] = useState("");
   const [kind, setKind] = useState<Finding["kind"]>("Observation");
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = dialog.current!;
     node.showModal();
     return () => node.close();

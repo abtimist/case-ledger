@@ -2,6 +2,10 @@
 
 Investigate a support ticket without losing the link between a claim and the events behind it. Case Ledger ships with five fictional incidents and a local SQLite database. No external connections, account setup or API keys are needed at runtime.
 
+![A checkout investigation showing the first request and retry alongside the cited finding](docs/workspace.png)
+
+[Read the example Markdown handoff](docs/example-handoff.md) from this synthetic investigation. A fresh database starts with no findings.
+
 ## Try a case
 
 1. Open **CL-2048 · Duplicate charges after checkout**. The first case is open by default on desktop. On a phone, choose it in the inbox.
@@ -10,6 +14,8 @@ Investigate a support ticket without losing the link between a claim and the eve
 4. Follow a citation back to the event. Reload the page and choose **Export handoff**. The Markdown includes the original ticket, findings, questions and a UTC timeline with stable event anchors.
 
 **Follow the request.** Click the underlined `req-71a` to isolate the original API, payment and gateway events. Clear the trace and toggle **Group by source** to compare the two payment authorizations. Selected citations survive both view changes. The export always includes the entire case timeline.
+
+The sun and moon control switches between dark and light modes. The browser remembers the choice when storage is available.
 
 The authorizations alone do not establish two settled charges. Record possible explanations as **Hypothesis**. They stay explicitly unverified in both the workspace and the export.
 
