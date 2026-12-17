@@ -8,6 +8,8 @@ import {
   Link2,
   ListFilter,
   MessageSquareText,
+  FileText,
+  NotebookPen,
   Server,
   Workflow,
   X,
@@ -16,6 +18,8 @@ import type { Evidence } from "./data";
 
 const icons = {
   API: Server,
+  Log: FileText,
+  Note: NotebookPen,
   Ticket: MessageSquareText,
   Payments: CreditCard,
   Worker: Workflow,
@@ -171,22 +175,23 @@ export function Timeline({
                     </div>
                     <h3>{e.title}</h3>
                     <p>{e.detail}</p>
-                    {traces.get(e.trace)!.length > 1 ? (
-                      <button
-                        className="trace row"
-                        aria-pressed={trace === e.trace}
-                        aria-label={"Follow " + e.trace + " from " + e.id}
-                        onClick={() => follow(trace ? "" : e.trace)}
-                      >
-                        <Link2 size={13} />
-                        {e.trace}
-                      </button>
-                    ) : (
-                      <code className="trace row">
-                        <Link2 size={13} />
-                        {e.trace}
-                      </code>
-                    )}
+                    {e.trace &&
+                      (traces.get(e.trace)!.length > 1 ? (
+                        <button
+                          className="trace row"
+                          aria-pressed={trace === e.trace}
+                          aria-label={"Follow " + e.trace + " from " + e.id}
+                          onClick={() => follow(trace ? "" : e.trace)}
+                        >
+                          <Link2 size={13} />
+                          {e.trace}
+                        </button>
+                      ) : (
+                        <code className="trace row">
+                          <Link2 size={13} />
+                          {e.trace}
+                        </code>
+                      ))}
                   </div>
                   <CheckEvent
                     event={e}

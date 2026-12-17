@@ -6,6 +6,7 @@ import {
   Database,
   Download,
   Inbox,
+  Plus,
   LoaderCircle,
   Sun,
   Moon,
@@ -19,6 +20,7 @@ import {
   type Ticket,
   type Case,
 } from "./data";
+import { Intake } from "./Intake";
 import { Investigation } from "./Investigation";
 import "@fontsource-variable/inter";
 import "./style.css";
@@ -82,7 +84,16 @@ function Priority({ value }: { value: Ticket["priority"] }) {
   );
 }
 
-function Queue({ tickets, active }: { tickets: Ticket[]; active?: string }) {
+function Queue({
+  tickets,
+  active,
+  created,
+}: {
+  tickets: Ticket[];
+  active?: string;
+  created: (item: Case) => void;
+}) {
+  const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
   const visible = tickets.filter((t) =>
     [t.account, t.title, t.id, t.priority]
@@ -96,6 +107,10 @@ function Queue({ tickets, active }: { tickets: Ticket[]; active?: string }) {
         <Inbox size={18} />
         <h2>Inbox</h2>
         <span className="count">{visible.length}</span>
+        <button className="new-case" onClick={() => setCreating(true)}>
+          <Plus />
+          New case
+        </button>
       </div>
       <label className="search row">
         <Search size={16} />
@@ -115,21 +130,43 @@ function Queue({ tickets, active }: { tickets: Ticket[]; active?: string }) {
           )}
         </div>
       )}
-      {visible.map((t) => (
-        <a
-          key={t.id}
-          href={"#" + t.id}
-          aria-current={active === t.id ? "page" : undefined}
-          className="ticket"
-        >
-          <span className="row">
-            <code>{t.id}</code>
-            <Priority value={t.priority} />
-          </span>
-          <strong>{t.title}</strong>
-          <span>{t.account}</span>
-        </a>
-      ))}
+      {creating && (
+        <Intake
+          kind="case"
+          close={() => setCreating(false)}
+          created={(item) => {
+            setCreating(false);
+            setSearch("");
+            created(item);
+          }}
+        />
+      )}
+      {(["local", "demo"] as const).map((origin) => {
+        const group = visible.filter((t) => t.origin === origin);
+        if (!group.length) return null;
+        return (
+          <section key={origin}>
+            <h3 className="queue-group">
+              {origin === "local" ? "Local cases" : "Demo cases"}
+            </h3>
+            {group.map((t) => (
+              <a
+                key={t.id}
+                href={"#" + t.id}
+                aria-current={active === t.id ? "page" : undefined}
+                className="ticket"
+              >
+                <span className="row">
+                  <code>{t.id}</code>
+                  <Priority value={t.priority} />
+                </span>
+                <strong>{t.title}</strong>
+                <span>{t.account}</span>
+              </a>
+            ))}
+          </section>
+        );
+      })}
     </nav>
   );
 }
@@ -199,7 +236,8 @@ function CaseView({ id, compact }: { id: string; compact: boolean }) {
           <header className="overview">
             <div className="row meta">
               <Priority value={item.priority} />
-              <span>{item.account}</span>
+              <span>{item.origin === "demo" ? "Demo case" : "Local case"}</span>
+              {item.account && <span>{item.account}</span>}
             </div>
             <h1 ref={heading} tabIndex={-1}>
               {item.title}
@@ -214,7 +252,7 @@ function CaseView({ id, compact }: { id: string; compact: boolean }) {
 }
 
 function App() {
-  const { data, failed, retry } = useResource<Ticket[]>("/api/cases");
+  const { data, failed, retry, replace } = useResource<Ticket[]>("/api/cases");
   const [hash, setHash] = useState(location.hash.slice(1));
   const [compact, setCompact] = useState(
     () => matchMedia("(max-width: 760px)").matches,
@@ -235,7 +273,7 @@ function App() {
       window.removeEventListener("hashchange", navigate);
     };
   }, []);
-  const active = /^CL-\d{4}$/.test(hash)
+  const active = /^CL-\d{4,}$/.test(hash)
     ? hash
     : !compact
       ? data?.[0]?.id
@@ -255,13 +293,21 @@ function App() {
             <ThemeButton />
           </div>
           {data ? (
-            <Queue tickets={data} active={active} />
+            <Queue
+              tickets={data}
+              active={active}
+              created={(item) => {
+                replace([item, ...data.filter((t) => t.id !== item.id)]);
+                location.hash = item.id;
+                setHash(item.id);
+              }}
+            />
           ) : (
             <Status failed={failed} retry={retry} />
           )}
           <div className="dataset row">
             <Database />
-            Synthetic demo data
+            Local SQLite · Single user
           </div>
         </aside>
       )}

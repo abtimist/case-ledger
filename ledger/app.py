@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .db import connection, migrate
 from .handoff import render
+from .intake import NewCase, NewEvidence, PlainInput, accept
 
 
 class Review(BaseModel):
@@ -21,9 +22,7 @@ class Review(BaseModel):
     stance: Literal["Leans yes", "Leans no", "Unclear"]
 
 
-class Finding(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
+class Finding(PlainInput):
     kind: Literal["Observation", "Hypothesis"]
     note: str = Field(min_length=1, max_length=1000)
     next_step: str = Field(default="", max_length=400)
@@ -94,9 +93,34 @@ def create_app(path: Path) -> FastAPI:
             return [
                 dict(row)
                 for row in db.execute(
-                    "SELECT id, title, account, priority FROM cases ORDER BY priority, id DESC"
+                    """SELECT id,title,account,priority,origin FROM cases
+                       ORDER BY origin DESC, CASE WHEN origin='demo' THEN priority END,
+                       CAST(substr(id,4) AS INTEGER) DESC"""
                 )
             ]
+
+    @app.post("/api/cases", status_code=201)
+    def create(
+        data: NewCase, response: Response, idempotency_key: Annotated[UUID, Header()]
+    ):
+        with connection(path, write=True) as db:
+            case_id, _, created = accept(db, idempotency_key, data)
+            if not created:
+                response.status_code = 200
+            return snapshot(db, case_id)
+
+    @app.post("/api/cases/{case_id}/events", status_code=201)
+    def append_event(
+        case_id: str,
+        data: NewEvidence,
+        response: Response,
+        idempotency_key: Annotated[UUID, Header()],
+    ):
+        with connection(path, write=True) as db:
+            _, event_id, created = accept(db, idempotency_key, data, case_id)
+            if not created:
+                response.status_code = 200
+            return {"case": snapshot(db, case_id), "event_id": event_id}
 
     @app.get("/api/cases/{case_id}")
     def details(case_id: str):

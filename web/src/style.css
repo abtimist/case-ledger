@@ -985,3 +985,104 @@ button.trace[aria-pressed="true"] {
     font-size: 15px;
   }
 }
+.queue-title {
+  gap: 7px;
+}
+.new-case {
+  margin-left: auto;
+  font-size: 12px;
+  gap: 6px;
+  padding: 7px 9px;
+}
+.queue-group {
+  padding: 7px 12px 8px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 550;
+}
+nav section + section {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.ticket,
+.overview,
+.event-body,
+.questions,
+.option,
+.first-event,
+.review {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.overview p,
+.event-body p {
+  white-space: pre-wrap;
+  max-width: 72ch;
+}
+.meta {
+  flex-wrap: wrap;
+}
+.meta span + span + span {
+  padding-left: 13px;
+  border-left: 1px solid var(--edge);
+}
+.intake select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 10px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--bg);
+  font-weight: 400;
+}
+.intake input {
+  min-width: 0;
+}
+.intake p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+#trace-tip {
+  margin-top: -7px;
+  color: var(--muted);
+}
+.intake footer .row {
+  justify-content: flex-start;
+}
+.intake :user-invalid {
+  border-color: var(--red);
+}
+.first-event {
+  padding: 30px var(--gutter);
+  max-width: 60ch;
+}
+.first-event p {
+  margin: 8px 0 18px;
+}
+.event-tools {
+  padding: 14px var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+.event-tools [role="status"] {
+  color: var(--sub);
+  font-size: 13px;
+}
+.notes > .add + #findings {
+  margin-top: 24px;
+}
+.timeline .Log .event-body p {
+  font: 13px/1.55 var(--mono);
+}
+.event-body .trace {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .intake select {
+    font-size: 16px;
+  }
+}

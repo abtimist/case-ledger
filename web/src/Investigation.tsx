@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { endpoint, type Case, type Finding, type Lead } from "./data";
 
+import { Intake } from "./Intake";
 import { Timeline, CheckEvent } from "./Timeline";
 
 type Props = { item: Case; onChange: (item: Case) => void };
@@ -179,6 +180,8 @@ function Editor({
 }
 
 export function Investigation({ item, onChange }: Props) {
+  const [adding, setAdding] = useState(false);
+  const [savedEvent, setSavedEvent] = useState("");
   const [filter, setFilter] = useState({ source: "", trace: "" });
   const [selected, setSelected] = useState<string[]>([]);
   const [editor, setEditor] = useState<{ lead: Lead | null } | null>(null);
@@ -204,126 +207,178 @@ export function Investigation({ item, onChange }: Props) {
     setSelected([]);
     requestAnimationFrame(() => document.getElementById("findings")?.focus());
   }
+  const intake = adding && (
+    <Intake
+      kind="event"
+      caseId={item.id}
+      close={() => setAdding(false)}
+      created={(next, id) => {
+        setAdding(false);
+        onChange(next);
+        setSavedEvent(id);
+        locate(id);
+      }}
+    />
+  );
+  if (!item.events.length)
+    return (
+      <section className="first-event">
+        <h2>Start the evidence timeline</h2>
+        <p>
+          Record the first event. You can cite it in a finding, then export the
+          investigation.
+        </p>
+        {item.leads.map((lead) => (
+          <p key={lead.id}>
+            <strong>Question</strong> · {lead.question}
+          </p>
+        ))}
+        <button className="primary" onClick={() => setAdding(true)}>
+          <Plus />
+          Add evidence
+        </button>
+        {intake}
+      </section>
+    );
   return (
-    <div className="investigation">
-      <div className="mobile-tools row">
-        <button onClick={() => document.getElementById("findings")?.focus()}>
-          Findings ({item.findings.length})
-        </button>
-        <button
-          className="primary mobile-add"
-          onClick={() => setEditor({ lead: null })}
-        >
-          <Plus />
-          Add finding{selected.length > 0 && " (" + selected.length + ")"}
-        </button>
-      </div>
-      <Timeline
-        all={item.events}
-        filter={filter}
-        setFilter={setFilter}
-        selected={selected}
-        onToggle={toggle}
-        highlight={highlight}
-        clearHighlight={() => setHighlight("")}
-      />
-      <aside className="notes">
-        <div className="row section-title">
-          <h2>Investigation</h2>
+    <>
+      {item.origin === "local" && (
+        <div className="event-tools row">
+          <button onClick={() => setAdding(true)}>
+            <Plus />
+            Add evidence
+          </button>
+          <span role="status">{savedEvent && savedEvent + " saved"}</span>
+          {intake}
         </div>
-        <button
-          className="primary add"
-          onClick={() => setEditor({ lead: null })}
-        >
-          <Plus />
-          Add finding{selected.length > 0 && " (" + selected.length + ")"}
-        </button>
-        <div className="questions">
-          <h3 className="row">
-            <CircleHelp />
-            Questions to check
-          </h3>
-          <ul>
-            {item.leads.map((l) => (
-              <li key={l.id}>
-                <button
-                  onClick={() => setEditor({ lead: l })}
-                  className="row"
-                  aria-label={"Assess " + l.question + " " + l.status}
-                >
-                  <span>
-                    {l.question}
-                    <small
-                      className={l.status === "Mixed evidence" ? "mixed" : ""}
-                    >
-                      {l.status}
-                    </small>
-                  </span>
-                  <ChevronRight />
-                </button>
-              </li>
-            ))}
-          </ul>
+      )}
+      <div className="investigation">
+        <div className="mobile-tools row">
+          <button onClick={() => document.getElementById("findings")?.focus()}>
+            Findings ({item.findings.length})
+          </button>
+          <button
+            className="primary mobile-add"
+            onClick={() => setEditor({ lead: null })}
+          >
+            <Plus />
+            Add finding{selected.length > 0 && " (" + selected.length + ")"}
+          </button>
         </div>
-        <div className="row" id="findings" tabIndex={-1}>
-          <h3>Findings</h3>
-          <span className="count">{item.findings.length}</span>
-        </div>
-        {!item.findings.length ? (
-          <div className="blank">
-            <SquarePen size={23} />
-            <strong>No findings yet</strong>
-            <p>
-              Cite evidence and save a finding to unlock the Markdown handoff.
-            </p>
-          </div>
-        ) : (
-          item.findings.map((f) => (
-            <article key={f.id} className="finding">
-              <h3 className="row">
-                <FileText />
-                {f.kind}
-                {f.kind === "Hypothesis" && " · Unverified"}
-              </h3>
-              {f.review && (
-                <div className="review">
-                  {item.leads.find((l) => l.id === f.review?.lead_id)?.question}{" "}
-                  <strong>{f.review.stance}</strong>
-                </div>
-              )}
-              <p>{f.note}</p>
-              {f.next_step && (
-                <div className="step row">
-                  <ArrowRight />
-                  {f.next_step}
-                </div>
-              )}
-              <div className="row refs">
-                {f.event_ids.map((id) => (
-                  <button
-                    key={id}
-                    onClick={() => locate(id)}
-                    aria-label={"Show " + id}
-                  >
-                    <Link2 />
-                    {id}
-                  </button>
-                ))}
-              </div>
-            </article>
-          ))
-        )}
-      </aside>
-      {editor && (
-        <Editor
-          lead={editor.lead}
-          item={item}
-          onChange={saved}
+        <Timeline
+          all={item.events}
+          filter={filter}
+          setFilter={setFilter}
           selected={selected}
           onToggle={toggle}
-          close={() => setEditor(null)}
+          highlight={highlight}
+          clearHighlight={() => setHighlight("")}
         />
-      )}
-    </div>
+        <aside className="notes">
+          <div className="row section-title">
+            <h2>Investigation</h2>
+          </div>
+          <button
+            className="primary add"
+            onClick={() => setEditor({ lead: null })}
+          >
+            <Plus />
+            Add finding{selected.length > 0 && " (" + selected.length + ")"}
+          </button>
+          {!!item.leads.length && (
+            <div className="questions">
+              <h3 className="row">
+                <CircleHelp />
+                Questions to check
+              </h3>
+              <ul>
+                {item.leads.map((l) => (
+                  <li key={l.id}>
+                    <button
+                      onClick={() => setEditor({ lead: l })}
+                      className="row"
+                      aria-label={"Assess " + l.question + " " + l.status}
+                    >
+                      <span>
+                        {l.question}
+                        <small
+                          className={
+                            l.status === "Mixed evidence" ? "mixed" : ""
+                          }
+                        >
+                          {l.status}
+                        </small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="row" id="findings" tabIndex={-1}>
+            <h3>Findings</h3>
+            <span className="count">{item.findings.length}</span>
+          </div>
+          {!item.findings.length ? (
+            <div className="blank">
+              <SquarePen size={23} />
+              <strong>No findings yet</strong>
+              <p>
+                Cite evidence and save a finding to unlock the Markdown handoff.
+              </p>
+            </div>
+          ) : (
+            item.findings.map((f) => (
+              <article key={f.id} className="finding">
+                <h3 className="row">
+                  <FileText />
+                  {f.kind}
+                  {f.kind === "Hypothesis" && " · Unverified"}
+                </h3>
+                {f.review && (
+                  <div className="review">
+                    {
+                      item.leads.find((l) => l.id === f.review?.lead_id)
+                        ?.question
+                    }{" "}
+                    <strong>{f.review.stance}</strong>
+                  </div>
+                )}
+                <p>{f.note}</p>
+                {f.next_step && (
+                  <div className="step row">
+                    <ArrowRight />
+                    {f.next_step}
+                  </div>
+                )}
+                <div className="row refs">
+                  {f.event_ids.map((id) => (
+                    <button
+                      key={id}
+                      onClick={() => locate(id)}
+                      aria-label={"Show " + id}
+                    >
+                      <Link2 />
+                      {id}
+                    </button>
+                  ))}
+                </div>
+              </article>
+            ))
+          )}
+        </aside>
+        {editor && (
+          <Editor
+            lead={editor.lead}
+            item={item}
+            onChange={saved}
+            selected={selected}
+            onToggle={toggle}
+            close={() => setEditor(null)}
+          />
+        )}
+      </div>
+    </>
   );
 }

@@ -9,17 +9,20 @@ def plain(text: str) -> str:
 
 
 def render(case: dict) -> str:
+    local = case["origin"] == "local"
+    origin = "Local investigation" if local else "Synthetic investigation"
+    account = plain(case["account"]) + " · " if case["account"] else ""
     lines = [
-        f"# {case['id']} — {case['title']}",
+        f"# {case['id']} — {plain(case['title'])}",
         "",
-        f"{case['account']} · {case['priority']} · Synthetic investigation",
+        f"{account}{case['priority']} · {origin}",
         "",
-        case["summary"],
+        plain(case["summary"]),
         "",
         "## Findings",
         "",
     ]
-    questions = {lead["id"]: lead["question"] for lead in case["leads"]}
+    questions = {lead["id"]: plain(lead["question"]) for lead in case["leads"]}
     for finding in case["findings"]:
         refs = ", ".join(f"[{ref}](#{ref.lower()})" for ref in finding["event_ids"])
         label = (
@@ -38,16 +41,27 @@ def render(case: dict) -> str:
             )
         if finding["next_step"]:
             lines.append(f"  - Next step — {plain(finding['next_step'])}")
-    lines += ["", "## Questions to check", ""]
-    lines.extend(f"- {lead['question']} **{lead['status']}**" for lead in case["leads"])
+    if questions:
+        lines += ["", "## Questions to check", ""]
+    lines.extend(
+        f"- {plain(lead['question'])} **{lead['status']}**" for lead in case["leads"]
+    )
     lines += ["", "## Evidence timeline (UTC)", ""]
     for event in case["events"]:
-        lines += [
-            f"### {event['id']}",
-            "",
-            f"{event['occurred_at']} · {event['source']} · `{event['trace']}`",
-            "",
-            f"**{event['title']}** — {event['detail']}",
-            "",
-        ]
+        stamp = f"{event['occurred_at']} · {event['source']}"
+        if event["trace"]:
+            stamp += f" · `{event['trace']}`"
+        lines += [f"### {event['id']}", "", stamp, ""]
+        if local:
+            lines += [
+                f"Entered manually · {event['recorded_at']}",
+                "",
+                f"**{plain(event['title'])}**",
+                "",
+            ]
+            # Indent each line as literal Markdown code, including blank lines.
+            lines.extend("    " + line for line in event["detail"].split("\n"))
+            lines.append("")
+        else:
+            lines += [f"**{event['title']}** — {event['detail']}", ""]
     return "\n".join(lines)

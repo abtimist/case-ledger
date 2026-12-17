@@ -5,13 +5,14 @@ export interface Ticket {
   title: string;
   priority: "P1" | "P2" | "P3";
   account: string;
+  origin: "local" | "demo";
 }
 export interface Evidence {
   id: string;
   title: string;
   trace: string;
   occurred_at: string;
-  source: "API" | "Ticket" | "Gateway" | "Worker" | "Payments";
+  source: "API" | "Ticket" | "Gateway" | "Worker" | "Payments" | "Log" | "Note";
   detail: string;
 }
 export type Stance = "Leans yes" | "Leans no" | "Unclear";

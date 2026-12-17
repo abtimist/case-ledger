@@ -6,7 +6,15 @@ Investigate a support ticket without losing the link between a claim and the eve
 
 [Read the example Markdown handoff](docs/example-handoff.md) from this synthetic investigation. A fresh database starts with no findings.
 
-## Try a case
+## Start a local investigation
+
+Choose **New case** from the inbox. Enter a title, impact summary and priority. Optionally name the service and ask a yes/no question. Select **Add evidence**, enter the event time in UTC and paste up to 2,000 characters of plain text. Reuse a trace ID to connect related events across sources. Select evidence, save an observation or unverified hypothesis, then export the handoff.
+
+The **Local cases** and **Demo cases** sections share one server-side SQLite database. A local case is visible to anyone who can reach that instance. There is no sign-in, encryption provided by the app, redaction or deletion workflow. Use a private loopback instance and **synthetic, non-sensitive text only**. Saved evidence is append-only. Exports include every event, even if the timeline is filtered. Review entries before saving or sharing a file.
+
+See the [product decisions and verification log](docs/PRODUCT.md) for the usability audit, design sources and next checkpoint.
+
+## Try the seeded walkthrough
 
 1. Open **CL-2048 · Duplicate charges after checkout**. The first case is open by default on desktop. On a phone, choose it in the inbox.
 2. Filter **All sources** to **API**. Compare the payment keys and check **E101** and **E104**.
@@ -71,7 +79,7 @@ To exercise the image after building it and installing the browser dependencies,
 ## Design
 
 - React and TypeScript keep the case view and editor together. FastAPI serves the Vite build and a same-origin JSON API. Fonts and icons ship with the build.
-- At startup, ordered SQL migrations advance SQLite’s `user_version` in one transaction. Each case has immutable events and investigation questions. An optional review links a finding to one same-case question. Its status is derived from the whole review history. A finding cites one or more events through `citations`. Composite foreign keys prevent links across cases. Findings and their citations commit together. Read transactions give the export a consistent snapshot.
+- At startup, ordered SQL migrations advance SQLite’s `user_version` in one transaction. A local case can start empty, with one optional investigation question. Migration 005 labels existing cases as demos. Manual events retain UTC occurrence and recording times. The intake forms use unique request IDs so a retry does not add a second case or event. An optional review links a finding to one same-case question. Its status is derived from the whole review history. A finding cites one or more events through `citations`. Composite foreign keys prevent links across cases. Findings and their citations commit together. Read transactions give the export a consistent snapshot.
 - Each open editor sends a UUID in the `Idempotency-Key` header. A receipt in `finding_requests` commits with the finding. Retrying after a lost response returns the case without duplicating a note. Reusing that key with different content returns HTTP 409. A new editor starts a new submission.
-- SQLite suits a local investigation with one writer. There is no ingestion, automated root cause detection, customer data or remote ticket integration. A citation proves which event was referenced. The investigator evaluates whether it supports a claim.
+- SQLite suits a local investigation with one writer. Input is manual. The app has no network targets, file uploads, automated root cause detection or remote ticket integration. A citation proves which event was referenced. The investigator evaluates whether it supports a claim.
 - [Zendesk ticket events](https://support.zendesk.com/hc/en-us/articles/4408829602970-Viewing-all-events-for-ticket-updates) informed the chronological view. [Sentry issue details](https://docs.sentry.io/product/issues/issue-details/) informed source filtering and event context.

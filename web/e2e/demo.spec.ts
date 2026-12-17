@@ -249,3 +249,98 @@ test("Retry after a lost acknowledgment without duplicating a finding", async ({
   await page.reload();
   await expect(page.getByText(note)).toHaveCount(1);
 });
+
+for (const width of [1440, 320]) {
+  test(
+    "Start a local case and cite manual evidence at " + width + "px",
+    async ({ page }) => {
+      const external: string[] = [];
+      page.on("request", (r) => {
+        if (
+          r.url().startsWith("http") &&
+          new URL(r.url()).hostname !== "127.0.0.1"
+        )
+          external.push(r.url());
+      });
+      await page.setViewportSize({ width, height: width === 320 ? 690 : 900 });
+      await page.goto("/");
+      await expect(page.getByText("Demo cases")).toBeVisible();
+      await page.getByRole("button", { name: "New case" }).press("Enter");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByLabel("Case title")).toBeFocused();
+      await dialog.getByLabel("Case title").fill("Report late " + width);
+      await dialog
+        .getByLabel("Summary")
+        .fill("No download after five minutes.");
+      await dialog
+        .getByLabel(/Question to check/)
+        .fill("Did the worker finish?");
+      await accessibility(page);
+      await dialog.getByText("Create case").click();
+      await expect(page).toHaveURL(/#CL-\d+/);
+      await expect(page.getByText("Start the evidence timeline")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Add finding" }),
+      ).toHaveCount(0);
+      await page.getByText("Add evidence").click();
+      const time = dialog.getByLabel("Event time (UTC)");
+      await time.fill("2026-05-12T10:21");
+      await dialog.getByLabel("Event title").fill("Run started");
+      const text = dialog.getByLabel("Evidence text");
+      const raw = "  worker 42\n<tag>\n" + "a".repeat(160);
+      await text.fill(raw);
+      await dialog.getByLabel(/Trace ID/).fill("a b");
+      await dialog.getByText("Save evidence").click();
+      await expect(dialog.getByLabel(/Trace ID/)).toBeFocused();
+      await dialog.getByLabel(/Trace ID/).fill("batch-4");
+      await accessibility(page);
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      await page.route("**/events", (route) => route.fulfill({ status: 503 }), {
+        times: 1,
+      });
+      await dialog.getByText("Save evidence").click();
+      await expect(dialog.getByRole("alert")).toContainText("Retry");
+      await expect(text).toHaveValue(raw);
+      await dialog.getByText("Save evidence").click();
+      await expect(
+        page.getByRole("heading", { name: "Run started" }),
+      ).toBeVisible();
+      await expect(page.locator(".event-body p")).toHaveText(raw);
+      await expect(page.locator(".event-body tag")).toHaveCount(0);
+      await page.getByText("Add evidence").click();
+      await dialog.getByLabel("Event title").fill("Report requested");
+      await dialog.getByLabel("Source").selectOption("Ticket");
+      await dialog.getByLabel("Evidence text").fill("Queue accepted the job.");
+      await time.fill("2026-05-12T10:20:33");
+      await dialog.getByLabel(/Trace ID/).fill("batch-4");
+      await dialog.getByText("Save evidence").click();
+      await expect(page.locator(".event").first()).toContainText(
+        "Report requested",
+      );
+      await expect(
+        page.getByRole("button", { name: /Follow batch-4/ }),
+      ).toHaveCount(2);
+      await noOverflow(page);
+      await page.getByRole("checkbox").first().check();
+      await page.getByRole("button", { name: /Add finding/ }).click();
+      await dialog.getByLabel(/What did/).fill("Request entered the queue.");
+      await dialog.getByText("Save finding").click();
+      await expect(page.getByRole("article")).toContainText(
+        "Request entered the queue.",
+      );
+      await page.reload();
+      await expect(page.locator(".event")).toHaveCount(2);
+      await noOverflow(page);
+      const download = page.waitForEvent("download");
+      await page.getByText("Export handoff").click();
+      const markdown = await readFile(await (await download).path(), "utf8");
+      expect(markdown).toContain("Entered manually");
+      expect(markdown).toContain("    <tag>");
+      expect(markdown).toContain("2026-05-12T10:20:33Z");
+      expect(markdown).not.toContain("Synthetic investigation");
+      expect(external).toEqual([]);
+    },
+  );
+}
