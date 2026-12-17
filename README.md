@@ -1,5 +1,53 @@
 # Case Ledger
 
-A support investigation workspace for connecting synthetic ticket evidence, recording findings and preparing a Markdown handoff.
+Investigate a support ticket without losing the link between a claim and the events behind it. Case Ledger ships with five fictional incidents and a local SQLite database. No external connections, account setup or API keys are needed at runtime.
 
-Follow the [implementation branch](https://github.com/abtimist/case-ledger/tree/work/case-ledger) for the demo and setup instructions.
+## Try a case
+
+1. Open **CL-2048 · Duplicate charges after checkout**. The first case is open by default on desktop. On a phone, choose it in the inbox.
+2. Filter **All sources** to **API**. Compare the payment keys and check **E101** and **E104**.
+3. Select **Add finding** and record the observation “The retry used a different payment key for the same order.” Add “Check settlement for both authorizations” as the next step. Save.
+4. Follow a citation back to the event. Reload the page and choose **Export handoff**. The Markdown includes the original ticket, findings, questions and a UTC timeline with stable event anchors.
+
+The authorizations alone do not establish two settled charges. Record possible explanations as **Hypothesis**. They stay explicitly unverified in both the workspace and the export.
+
+## Run locally
+
+Use Python 3.12 and Node 24 with npm. From the repository root on Linux or macOS, run
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+cd web
+npm ci
+npm run build
+cd ..
+python -m uvicorn ledger.app:app --host 127.0.0.1 --port 8000
+```
+
+Open [localhost:8000](http://127.0.0.1:8000). For hot reload during UI work, keep the API running and use `npm run dev` inside `web`. Vite proxies `/api` to port 8000.
+
+The database defaults to `data/ledger.sqlite`. To start a fresh demo without overwriting previous work, supply a new path with `LEDGER_DB` before launching the app. This is a single-user local demo without authentication. Keep it on loopback and use synthetic data only.
+
+## Verify
+
+From the root with the virtual environment active, run
+
+```sh
+ruff check ledger tests
+python -m pytest -q
+cd web
+npm run build
+npx playwright install chromium
+npm test
+```
+
+For system Chromium, skip the browser install and run `CHROMIUM_PATH=/usr/bin/chromium npm test`. Playwright starts a fresh FastAPI process on loopback port 8110 with a temporary database. It opens the production UI, records findings, reloads and reads the downloaded Markdown at 1440 and 390 px. Checks include keyboard navigation, automated accessibility scans, empty search, failed requests and a 320 px viewport.
+
+## Design
+
+- React and TypeScript keep the case view and editor together. FastAPI serves the Vite build and a same-origin JSON API. Fonts and icons ship with the build.
+- At startup, ordered SQL migrations advance SQLite’s `user_version` in one transaction. Each case has immutable events and investigation questions. A finding cites one or more events through `citations`. Composite foreign keys prevent links across cases. Findings and their citations commit together. Read transactions give the export a consistent snapshot.
+- SQLite suits a local investigation with one writer. There is no ingestion, automated root cause detection, customer data or remote ticket integration. A citation proves which event was referenced. The investigator evaluates whether it supports a claim.
+- [Zendesk ticket events](https://support.zendesk.com/hc/en-us/articles/4408829602970-Viewing-all-events-for-ticket-updates) informed the chronological view. [Sentry issue details](https://docs.sentry.io/product/issues/issue-details/) informed source filtering and event context.

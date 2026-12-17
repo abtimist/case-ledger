@@ -1,0 +1,125 @@
+import { readFile } from "node:fs/promises";
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+async function noOverflow(page: Page) {
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+}
+
+async function accessibility(page: Page) {
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(
+    result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+  ).toEqual([]);
+}
+
+for (const [width, id, first, second] of [
+  [1440, "CL-2048", "E101", "E104"],
+  [390, "CL-2047", "E202", "E204"],
+] as const) {
+  test(
+    "Cite two events, reload and export the handoff at " + width + "px",
+    async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.setViewportSize({ width, height: 850 });
+      await page.goto("/");
+      await expect(page.getByRole("navigation").getByRole("link")).toHaveCount(
+        5,
+      );
+      await noOverflow(page);
+      await page.getByRole("link", { name: new RegExp(id) }).press("Enter");
+      await expect(page).toHaveURL("/#" + id);
+      const download = page.getByRole("button", { name: "Export handoff" });
+      await expect(download).toBeDisabled();
+      const filter = page.getByLabel("Filter by source");
+      await filter.selectOption(id === "CL-2048" ? "API" : "Worker");
+      await expect(page.getByRole("checkbox")).toHaveCount(2);
+      await page.getByLabel("Cite " + first).press("Space");
+      await page.getByLabel("Cite " + second).check();
+      await noOverflow(page);
+      await accessibility(page);
+      await page
+        .getByRole("button", { name: "Add finding (2)" })
+        .press("Enter");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      const save = dialog.getByRole("button", { name: "Save finding" });
+      await expect(save).toBeDisabled();
+      await dialog.getByRole("button", { name: "Hypothesis" }).click();
+      const note =
+        id === "CL-2048"
+          ? "The retry may account for the second alert."
+          : "The batch may still be waiting for a retry.";
+      await dialog.getByLabel(/What might/).fill(note);
+      await dialog.getByLabel(/Next step/).fill("Check the final status.");
+      await noOverflow(page);
+      await accessibility(page);
+      await save.click();
+      await expect(page.getByText(note)).toBeVisible();
+      await expect(page.getByText("Hypothesis · Unverified")).toBeVisible();
+      await page.reload();
+      await expect(page.getByText(note)).toBeVisible();
+      await page.getByLabel("Filter by source").selectOption("Gateway");
+      await page.getByRole("button", { name: "Show " + first }).click();
+      await expect(page.locator("#" + first)).toBeFocused();
+      await noOverflow(page);
+      const filePromise = page.waitForEvent("download");
+      await download.click();
+      const file = await filePromise;
+      expect(file.suggestedFilename()).toBe(id + "-handoff.md");
+      const contents = await readFile(await file.path(), "utf8");
+      for (const text of [
+        note,
+        "Hypothesis (unverified)",
+        "Check the final status.",
+        "[" + first + "](#" + first.toLowerCase() + ")",
+        "### " + second,
+      ])
+        expect(contents).toContain(text);
+      expect(errors).toEqual([]);
+    },
+  );
+}
+
+test("Empty search, retry failed load, recover draft and cancel by keyboard", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.route("**/api/cases", (route) => route.fulfill({ status: 503 }), {
+    times: 1,
+  });
+  await page.goto("/");
+  await page.getByText("Try again").click();
+  await page.getByLabel("Search cases").fill("absent");
+  await expect(page.getByText("No matching cases")).toBeVisible();
+  await page.getByText("Clear search").click();
+  await page.getByRole("link", { name: /CL-2046/ }).click();
+  await noOverflow(page);
+  await page.getByRole("button", { name: "Add finding" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(/What did/).fill("The upload receipt is absent.");
+  const save = dialog.getByText("Save finding");
+  await expect(save).toBeDisabled();
+  await dialog.getByLabel("Cite E303").check();
+  await page.route("**/findings", (route) => route.fulfill({ status: 503 }), {
+    times: 1,
+  });
+  await save.click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(dialog.getByLabel(/What did/)).toHaveValue(
+    "The upload receipt is absent.",
+  );
+  await noOverflow(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByText("Export handoff")).toBeDisabled();
+  await page.getByRole("link", { name: "Inbox" }).click();
+  await expect(page.getByLabel("Search cases")).toBeVisible();
+});
