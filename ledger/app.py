@@ -1,10 +1,12 @@
+import hashlib
 import os
 import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
+from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -26,7 +28,6 @@ class Finding(BaseModel):
     note: str = Field(min_length=1, max_length=1000)
     next_step: str = Field(default="", max_length=400)
     event_ids: list[str] = Field(min_length=1, max_length=50)
-
     review: Review | None = None
 
     @field_validator("event_ids")
@@ -34,7 +35,7 @@ class Finding(BaseModel):
     def unique_refs(cls, ids: list[str]):
         if len(set(ids)) != len(ids):
             raise ValueError("Each event can only be cited once")
-        return ids
+        return sorted(ids)
 
 
 def summarize(stances: set[str]) -> str:
@@ -103,9 +104,29 @@ def create_app(path: Path) -> FastAPI:
             return snapshot(db, case_id)
 
     @app.post("/api/cases/{case_id}/findings", status_code=201)
-    def record(case_id: str, data: Finding):
+    def record(
+        case_id: str,
+        data: Finding,
+        response: Response,
+        idempotency_key: Annotated[UUID | None, Header()] = None,
+    ):
         with connection(path, write=True) as db:
             case = snapshot(db, case_id)
+            # BEGIN IMMEDIATE serializes the lookup and insert, even across workers.
+            if idempotency_key:
+                request = (case_id, str(idempotency_key))
+                fingerprint = hashlib.sha256(data.model_dump_json().encode()).digest()
+                previous = db.execute(
+                    "SELECT fingerprint FROM finding_requests WHERE case_id = ? AND request_key = ?",
+                    request,
+                ).fetchone()
+                if previous:
+                    if previous["fingerprint"] != fingerprint:
+                        raise HTTPException(
+                            409, "A different finding was saved with this key"
+                        )
+                    response.status_code = 200
+                    return case
             if not set(data.event_ids) <= {e["id"] for e in case["events"]}:
                 raise HTTPException(422, "Use evidence from this case")
             if data.review and data.review.lead_id not in {
@@ -124,6 +145,11 @@ def create_app(path: Path) -> FastAPI:
                 db.execute(
                     "INSERT INTO reviews(finding_id, case_id, lead_id, stance) VALUES (?, ?, ?, ?)",
                     (new_id, case_id, data.review.lead_id, data.review.stance),
+                )
+            if idempotency_key:
+                db.execute(
+                    "INSERT INTO finding_requests(case_id, request_key, fingerprint, finding_id) VALUES (?, ?, ?, ?)",
+                    (*request, fingerprint, new_id),
                 )
             return snapshot(db, case_id)
 

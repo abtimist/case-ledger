@@ -29,7 +29,8 @@ function Editor({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [requestKey] = useState(() => crypto.randomUUID());
+  const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [kind, setKind] = useState<Finding["kind"]>("Observation");
   useLayoutEffect(() => {
@@ -41,11 +42,15 @@ function Editor({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true);
-    setError(false);
+    setError("");
     try {
       const response = await fetch(endpoint(item.id) + "/findings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": requestKey,
+        },
+        signal: AbortSignal.timeout(15000),
         body: JSON.stringify({
           note,
           kind,
@@ -56,10 +61,19 @@ function Editor({
             : null,
         }),
       });
+      if (response.status === 409) {
+        setError(
+          "An earlier version was saved. Close the editor and reload the case to review it.",
+        );
+        setBusy(false);
+        return;
+      }
       if (!response.ok) throw Error();
       onChange(await response.json());
     } catch {
-      setError(true);
+      setError(
+        "Couldn’t verify the save. Retry the same finding to avoid duplicates.",
+      );
       setBusy(false);
     }
   }
@@ -147,19 +161,17 @@ function Editor({
             </div>
           ))}
         </fieldset>
-        {error && (
-          <p role="alert">
-            Couldn’t save this finding. Check the case and try again.
-          </p>
-        )}
-        <footer className="row">
-          <span role="status">{selected.length} selected</span>
-          <button
-            disabled={!selected.length || !note.trim() || busy}
-            className="primary"
-          >
-            {busy ? "Saving…" : "Save finding"}
-          </button>
+        <footer>
+          {error && <p role="alert">{error}</p>}
+          <div className="row">
+            <span role="status">{selected.length} selected</span>
+            <button
+              disabled={!selected.length || !note.trim() || busy}
+              className="primary"
+            >
+              {busy ? "Saving…" : "Save finding"}
+            </button>
+          </div>
         </footer>
       </form>
     </dialog>

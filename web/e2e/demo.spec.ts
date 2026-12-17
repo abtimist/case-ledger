@@ -216,3 +216,36 @@ test("Keep appearance across reload and navigate the dialog by keyboard at table
   await page.getByRole("link", { name: "Inbox" }).click();
   await expect(page.getByLabel("Switch to light mode")).toBeVisible();
 });
+
+test("Retry after a lost acknowledgment without duplicating a finding", async ({
+  page,
+}) => {
+  await page.goto("/#CL-2045");
+  await page.getByLabel("Cite E403").check();
+  await page.getByRole("button", { name: /Add finding/ }).click();
+  const note = "The first delivery attempt started after a wait.";
+  await page.getByLabel(/What did/).fill(note);
+  const keys: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/findings"))
+      keys.push(request.headers()["idempotency-key"]);
+  });
+  await page.route(
+    "**/findings",
+    async (route) => {
+      const committed = await route.fetch();
+      expect(committed.status()).toBe(201);
+      await route.abort("failed");
+    },
+    { times: 1 },
+  );
+  await page.getByText("Save finding").click();
+  await expect(page.getByRole("alert")).toContainText("Retry the same finding");
+  await page.getByText("Save finding").click();
+  await expect(page.getByText(note)).toBeVisible();
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toBeTruthy();
+  expect(keys[0]).toBe(keys[1]);
+  await page.reload();
+  await expect(page.getByText(note)).toHaveCount(1);
+});

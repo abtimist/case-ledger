@@ -159,3 +159,39 @@ def test_upgrade_keeps_existing_citations(tmp_path):
         assert detail["leads"][0]["status"] == "Open"
         assert "Prior note" in client.get(CASE + "/handoff.md").text
         assert detail["findings"][0]["event_ids"] == ["E101"]
+
+
+def test_retries_survive_restart_and_reject_changed_payload(tmp_path):
+    path = tmp_path / "retry.sqlite"
+    headers = {"Idempotency-Key": "ef054aab-ef10-42fe-810e-e2fdf8054ca3"}
+    url = CASE + "/findings"
+    body = NOTE | {"review": {"lead_id": 1, "stance": "Leans no"}}
+    with TestClient(create_app(path)) as api:
+        invalid = api.post(url, json=body | {"event_ids": ["E201"]}, headers=headers)
+        assert invalid.status_code == 422
+        assert api.post(url, json=body, headers=headers).status_code == 201
+    with TestClient(create_app(path)) as api:
+        replay = api.post(
+            url, json=body | {"event_ids": ["E104", "E101"]}, headers=headers
+        )
+        assert replay.status_code == 200
+        assert len(replay.json()["findings"]) == 1
+        conflict = api.post(url, json=body | {"note": "Changed"}, headers=headers)
+        assert conflict.status_code == 409
+        assert len(api.get(CASE).json()["findings"]) == 1
+        assert api.get(CASE + "/handoff.md").text.count(body["note"]) == 1
+
+
+def test_concurrent_double_submit_commits_once(client):
+    from concurrent.futures import ThreadPoolExecutor
+
+    def post(_):
+        return client.post(
+            CASE + "/findings",
+            json=NOTE,
+            headers={"Idempotency-Key": "ac1c5771-3c87-4175-aa1b-00193ef240df"},
+        ).status_code
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert sorted(pool.map(post, range(4))) == [200, 200, 200, 201]
+    assert len(client.get(CASE).json()["findings"]) == 1

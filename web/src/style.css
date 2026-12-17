@@ -774,6 +774,12 @@ fieldset h3 {
 .option code {
   color: var(--muted);
 }
+footer .row {
+  justify-content: space-between;
+}
+footer [role="alert"] {
+  padding: 0 0 8px;
+}
 footer {
   position: sticky;
   bottom: 0;
