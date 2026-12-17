@@ -72,14 +72,3 @@ export function useResource<T>(url: string | null) {
     },
   };
 }
-
-export async function download(id: string) {
-  const response = await fetch(endpoint(id) + "/handoff.md");
-  if (!response.ok) throw Error();
-  const file = URL.createObjectURL(await response.blob());
-  const link = document.createElement("a");
-  link.href = file;
-  link.download = id + "-handoff.md";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(file), 30000);
-}

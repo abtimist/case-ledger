@@ -19,6 +19,7 @@
   --violet: #c0a5ff;
   --mono:
     ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --toolbar-height: 68px;
   --gutter: clamp(20px, 2.6vw, 48px);
   font:
     14px/1.5 "Inter Variable",
@@ -159,7 +160,7 @@ button.primary:not(:disabled):hover {
 .check:has(:focus-visible) span,
 .filter:focus-within,
 .search:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 [tabindex="-1"]:focus {
@@ -216,7 +217,7 @@ button.primary:not(:disabled):hover {
 }
 .brand,
 .toolbar {
-  min-height: 68px;
+  min-height: var(--toolbar-height);
   border-bottom: 1px solid var(--line);
   padding: 0 var(--gutter);
 }
@@ -352,6 +353,10 @@ nav {
   font-size: 12px;
 }
 .toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg);
   color: var(--muted);
   font-size: 13px;
 }
@@ -370,7 +375,7 @@ nav {
   padding: 26px var(--gutter) 27px;
 }
 .overview p {
-  max-width: 78ch;
+  font-size: 15px;
 }
 .meta {
   color: var(--sub);
@@ -507,7 +512,7 @@ nav {
 .questions,
 .finding,
 .step {
-  font-size: 13px;
+  font-size: 14px;
 }
 .trace {
   margin-top: 5px;
@@ -548,8 +553,8 @@ nav {
   padding: 0 clamp(20px, 2vw, 36px) 26px;
   align-self: start;
   position: sticky;
-  top: 0;
-  max-height: 100dvh;
+  top: var(--toolbar-height);
+  max-height: calc(100dvh - var(--toolbar-height));
   overflow: auto;
 }
 .add {
@@ -691,7 +696,6 @@ dialog {
 }
 dialog::backdrop {
   background: #06080caa;
-  backdrop-filter: blur(3px);
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -808,7 +812,7 @@ footer {
   .mobile-tools {
     display: flex;
     position: sticky;
-    top: 0;
+    top: var(--toolbar-height);
     z-index: 2;
     padding: 10px var(--gutter);
     justify-content: space-between;
@@ -816,7 +820,7 @@ footer {
     border-bottom: 1px solid var(--line);
   }
   html {
-    scroll-padding-top: 75px;
+    scroll-padding-top: calc(var(--toolbar-height) + 74px);
   }
   .mobile-tools button {
     font-size: 12px;
@@ -836,6 +840,9 @@ footer {
   }
 }
 @media (max-width: 760px) {
+  :root {
+    --toolbar-height: 60px;
+  }
   .shell {
     display: block;
   }
@@ -1084,5 +1091,74 @@ nav section + section {
 @media (max-width: 760px) {
   .intake select {
     font-size: 16px;
+  }
+}
+.saved {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--mint);
+}
+.saved svg {
+  width: 15px;
+  height: 15px;
+}
+.saved .row {
+  gap: 5px;
+}
+.preview[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 94vw);
+  max-height: 90dvh;
+}
+.preview-hint {
+  padding: 0 22px 16px;
+  font-size: 14px;
+}
+.preview pre {
+  margin: 0;
+  padding: 20px 22px;
+  border-block-start: 1px solid var(--line);
+  font: 13px/1.65 var(--mono);
+  background: var(--bg);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  outline-offset: -4px;
+}
+.preview footer {
+  flex-wrap: wrap;
+}
+.preview .editor-title,
+.preview footer {
+  flex: none;
+}
+@media (min-width: 1021px) {
+  html {
+    scroll-padding-top: calc(var(--toolbar-height) + 16px);
+  }
+}
+@media (max-width: 420px) {
+  .preview footer {
+    justify-content: center;
+    gap: 3px;
+    padding: 10px 14px;
+  }
+  .preview pre,
+  .preview-hint {
+    padding-inline: 14px;
+  }
+}
+@media (max-height: 430px) {
+  .preview .editor-title,
+  .preview footer {
+    padding-block: 6px;
+  }
+  .preview-hint {
+    padding-bottom: 8px;
+  }
+  .preview pre {
+    padding-block: 10px;
   }
 }

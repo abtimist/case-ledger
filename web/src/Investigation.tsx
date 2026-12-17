@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   CircleHelp,
+  Check,
   ChevronRight,
   FileText,
   Link2,
@@ -181,6 +182,7 @@ function Editor({
 
 export function Investigation({ item, onChange }: Props) {
   const [adding, setAdding] = useState(false);
+  const [lastFinding, setLastFinding] = useState<number>();
   const [savedEvent, setSavedEvent] = useState("");
   const [filter, setFilter] = useState({ source: "", trace: "" });
   const [selected, setSelected] = useState<string[]>([]);
@@ -205,6 +207,8 @@ export function Investigation({ item, onChange }: Props) {
     onChange(next);
     setEditor(null);
     setSelected([]);
+    setLastFinding(next.findings[0].id);
+    setSavedEvent("");
     requestAnimationFrame(() => document.getElementById("findings")?.focus());
   }
   const intake = adding && (
@@ -216,6 +220,7 @@ export function Investigation({ item, onChange }: Props) {
         setAdding(false);
         onChange(next);
         setSavedEvent(id);
+        setLastFinding(undefined);
         locate(id);
       }}
     />
@@ -319,6 +324,14 @@ export function Investigation({ item, onChange }: Props) {
           <div className="row" id="findings" tabIndex={-1}>
             <h3>Findings</h3>
             <span className="count">{item.findings.length}</span>
+            <span className="saved row" role="status">
+              {lastFinding && (
+                <span key={lastFinding} className="row">
+                  <Check />
+                  Finding saved
+                </span>
+              )}
+            </span>
           </div>
           {!item.findings.length ? (
             <div className="blank">

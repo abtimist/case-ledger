@@ -4,7 +4,7 @@ import {
   ArrowLeft,
   ChevronRight,
   Database,
-  Download,
+  FileSearch,
   Inbox,
   Plus,
   LoaderCircle,
@@ -13,13 +13,8 @@ import {
   Search,
   TriangleAlert,
 } from "lucide-react";
-import {
-  download,
-  endpoint,
-  useResource,
-  type Ticket,
-  type Case,
-} from "./data";
+import { endpoint, useResource, type Ticket, type Case } from "./data";
+import { Handoff } from "./Handoff";
 import { Intake } from "./Intake";
 import { Investigation } from "./Investigation";
 import "@fontsource-variable/inter";
@@ -178,8 +173,7 @@ function CaseView({ id, compact }: { id: string; compact: boolean }) {
     retry,
     replace,
   } = useResource<Case>(endpoint(id));
-  const [exportError, setExportError] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     document.title = id + " • Case Ledger";
@@ -188,17 +182,6 @@ function CaseView({ id, compact }: { id: string; compact: boolean }) {
       document.title = "Case Ledger • Inbox";
     };
   }, [id, !!item]);
-  async function saveFile() {
-    setBusy(true);
-    setExportError(false);
-    try {
-      await download(id);
-    } catch {
-      setExportError(true);
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <main>
       <div className="toolbar row">
@@ -213,22 +196,21 @@ function CaseView({ id, compact }: { id: string; compact: boolean }) {
         <code>{id}</code>
         <button
           className="export"
-          disabled={!item?.findings.length || busy}
-          onClick={saveFile}
+          disabled={!item?.findings.length}
+          aria-haspopup="dialog"
+          onClick={() => setPreview(true)}
           title={
             item?.findings.length
-              ? "Download Markdown"
-              : "Record a finding to enable export"
+              ? "Inspect the Markdown handoff"
+              : "Save a finding to preview the handoff"
           }
         >
-          <Download />
-          Export handoff
+          <FileSearch />
+          Preview handoff
         </button>
         {compact && <ThemeButton />}
       </div>
-      {exportError && (
-        <div role="alert">Handoff download failed. Try exporting again.</div>
-      )}
+      {preview && <Handoff id={id} close={() => setPreview(false)} />}
       {!item ? (
         <Status failed={failed} retry={retry} />
       ) : (

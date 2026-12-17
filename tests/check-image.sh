@@ -33,10 +33,37 @@ start_container() {
     exit 1
 }
 
+handoff_hashes() {
+    "$engine" exec -i "$container" python - <<'PY'
+import hashlib
+import json
+from urllib.request import urlopen
+
+def read(path=""):
+    with urlopen("http://127.0.0.1:8000/api/cases" + path, timeout=3) as response:
+        return response.read()
+
+local = [c["id"] for c in json.loads(read()) if c["origin"] == "local"]
+assert local, "No manual investigations from the browser suite"
+for case_id in ["CL-2048", *sorted(local)]:
+    content = read(f"/{case_id}/handoff.md")
+    if case_id in local:
+        assert b"Entered manually" in content and b"Request entered the queue." in content
+    else:
+        assert b"[E104](#e104)" in content
+    print(case_id, hashlib.sha256(content).hexdigest())
+PY
+}
+
 start_container
 "$engine" exec "$container" python -c 'import os; assert os.getuid() == 10001 and not os.path.exists("/run/secrets/build_ca")'
 (cd web && LEDGER_IMAGE_TEST=1 npm test)
+before=$(handoff_hashes)
 stop_container
 start_container
-curl -fsS "$base/api/cases/CL-2048/handoff.md" | grep -F '[E104](#e104)'
-echo "The cited handoff survived container replacement."
+after=$(handoff_hashes)
+if [ "$before" != "$after" ]; then
+    echo "Handoff contents changed after container replacement." >&2
+    exit 1
+fi
+echo "Demo and local handoffs survived container replacement with matching SHA-256 hashes."

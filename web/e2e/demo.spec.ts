@@ -19,6 +19,36 @@ async function accessibility(page: Page) {
   ).toEqual([]);
 }
 
+async function openPreview(page: Page) {
+  const open = page.getByRole("button", { name: "Preview handoff" });
+  await open.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Handoff preview" });
+  const region = dialog.getByRole("region", { name: "Markdown snapshot" });
+  await expect(region).toBeVisible();
+  await expect(dialog.getByLabel("Close preview")).toBeFocused();
+  expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
+    true,
+  );
+  expect(
+    await region.evaluate(
+      (e) => e.scrollWidth <= e.clientWidth && e.clientHeight > 0,
+    ),
+  ).toBe(true);
+  return (await region.textContent())!;
+}
+
+async function exactDownload(page: Page, preview: string) {
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download Markdown" }).press("Enter");
+  const file = await pending;
+  expect(file.suggestedFilename()).toBe(
+    new URL(page.url()).hash.slice(1) + "-handoff.md",
+  );
+  const bytes = await readFile(await file.path());
+  expect(bytes.equals(Buffer.from(preview, "utf8"))).toBe(true);
+  return bytes.toString("utf8");
+}
+
 for (const [width, id, first, second] of [
   [1440, "CL-2048", "E101", "E104"],
   [390, "CL-2047", "E202", "E204"],
@@ -36,8 +66,8 @@ for (const [width, id, first, second] of [
       await noOverflow(page);
       await page.getByRole("link", { name: new RegExp(id) }).press("Enter");
       await expect(page).toHaveURL("/#" + id);
-      const download = page.getByRole("button", { name: "Export handoff" });
-      await expect(download).toBeDisabled();
+      const preview = page.getByRole("button", { name: "Preview handoff" });
+      await expect(preview).toBeDisabled();
       const filter = page.getByLabel("Filter by source");
       await filter.selectOption(id === "CL-2048" ? "API" : "Worker");
       await expect(page.getByRole("checkbox")).toHaveCount(2);
@@ -64,17 +94,21 @@ for (const [width, id, first, second] of [
       await save.click();
       await expect(page.getByText(note)).toBeVisible();
       await expect(page.getByText("Hypothesis · Unverified")).toBeVisible();
+      await expect(page.getByText("Finding saved")).toBeInViewport();
+      await expect(preview).toBeInViewport({ ratio: 1 });
       await page.reload();
       await expect(page.getByText(note)).toBeVisible();
       await page.getByLabel("Filter by source").selectOption("Gateway");
       await page.getByRole("button", { name: "Show " + first }).click();
       await expect(page.locator("#" + first)).toBeFocused();
       await noOverflow(page);
-      const filePromise = page.waitForEvent("download");
-      await download.click();
-      const file = await filePromise;
-      expect(file.suggestedFilename()).toBe(id + "-handoff.md");
-      const contents = await readFile(await file.path(), "utf8");
+      const snapshot = await openPreview(page);
+      await accessibility(page);
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("region", { name: "Markdown snapshot" }),
+      ).toBeFocused();
+      const contents = await exactDownload(page, snapshot);
       for (const text of [
         note,
         "Hypothesis (unverified)",
@@ -119,7 +153,7 @@ test("Empty search, retry failed load, recover draft and cancel by keyboard", as
   await noOverflow(page);
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
-  await expect(page.getByText("Export handoff")).toBeDisabled();
+  await expect(page.getByText("Preview handoff")).toBeDisabled();
   await page.getByRole("link", { name: "Inbox" }).click();
   await expect(page.getByLabel("Search cases")).toBeVisible();
 });
@@ -176,9 +210,7 @@ test("Preserve cited disagreement in the workspace and downloaded handoff", asyn
   await page.reload();
   await expect(question).toContainText("Mixed evidence");
   await expect(page.getByRole("article")).toHaveCount(2);
-  const file = page.waitForEvent("download");
-  await page.getByText("Export handoff").click();
-  const markdown = await readFile(await (await file).path(), "utf8");
+  const markdown = await exactDownload(page, await openPreview(page));
   expect(markdown).toContain(
     "Did the stock update reach the catalog? **Mixed evidence**",
   );
@@ -287,7 +319,7 @@ for (const width of [1440, 320]) {
       await time.fill("2026-05-12T10:21");
       await dialog.getByLabel("Event title").fill("Run started");
       const text = dialog.getByLabel("Evidence text");
-      const raw = "  worker 42\n<tag>\n" + "a".repeat(160);
+      const raw = "  worker 42 · résumé Δ\n<tag>\n" + "a".repeat(160);
       await text.fill(raw);
       await dialog.getByLabel(/Trace ID/).fill("a b");
       await dialog.getByText("Save evidence").click();
@@ -323,6 +355,7 @@ for (const width of [1440, 320]) {
         page.getByRole("button", { name: /Follow batch-4/ }),
       ).toHaveCount(2);
       await noOverflow(page);
+      const ref = (await page.locator(".event").first().getAttribute("id"))!;
       await page.getByRole("checkbox").first().check();
       await page.getByRole("button", { name: /Add finding/ }).click();
       await dialog.getByLabel(/What did/).fill("Request entered the queue.");
@@ -333,10 +366,15 @@ for (const width of [1440, 320]) {
       await page.reload();
       await expect(page.locator(".event")).toHaveCount(2);
       await noOverflow(page);
-      const download = page.waitForEvent("download");
-      await page.getByText("Export handoff").click();
-      const markdown = await readFile(await (await download).path(), "utf8");
+      await page.getByLabel("Filter by source").selectOption("Ticket");
+      const snapshot = await openPreview(page);
+      await expect(page.getByRole("dialog").locator("tag")).toHaveCount(0);
+      const markdown = await exactDownload(page, snapshot);
+      expect(markdown).toContain("Request entered the queue.");
+      expect(markdown).toContain("[" + ref + "](#" + ref.toLowerCase() + ")");
+      expect(markdown).toContain("### " + ref);
       expect(markdown).toContain("Entered manually");
+      expect(markdown).toContain("  worker 42 · résumé Δ");
       expect(markdown).toContain("    <tag>");
       expect(markdown).toContain("2026-05-12T10:20:33Z");
       expect(markdown).not.toContain("Synthetic investigation");
@@ -344,3 +382,120 @@ for (const width of [1440, 320]) {
     },
   );
 }
+
+test("Download the reviewed bytes after a second tab adds a finding", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#CL-2046");
+  await page.getByLabel("Cite E301").check();
+  await page.getByRole("button", { name: /Add finding/ }).click();
+  await page
+    .getByLabel(/What did/)
+    .fill("Report requested before the deadline.");
+  await page.getByText("Save finding").click();
+  await expect(page.getByText("Finding saved")).toBeInViewport();
+  let reads = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/handoff.md")) reads++;
+  });
+  const reviewed = await openPreview(page);
+  expect(reviewed).toContain("Report requested before the deadline.");
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await other.getByLabel("Cite E303").check();
+  await other.getByRole("button", { name: /Add finding/ }).click();
+  const update = "Worker stopped after the configured deadline.";
+  await other.getByLabel(/What did/).fill(update);
+  await other.getByText("Save finding").click();
+  await expect(other.getByText(update)).toBeVisible();
+  await other.close();
+  await page.bringToFront();
+  await expect(
+    page.getByRole("region", { name: "Markdown snapshot" }),
+  ).not.toContainText(update);
+  const downloaded = await exactDownload(page, reviewed);
+  expect(downloaded).not.toContain(update);
+  expect(reads).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Preview handoff" }),
+  ).toBeFocused();
+  const fresh = await openPreview(page);
+  expect(fresh).toContain(update);
+  expect(fresh).toContain("Report requested before the deadline.");
+  await exactDownload(page, fresh);
+  expect(reads).toBe(2);
+});
+
+test("Handle a slow or failed preview and retry without offering a stale download", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 690 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#CL-2045");
+  await page.getByLabel("Cite E402").check();
+  await page.getByRole("button", { name: /Add finding/ }).click();
+  await page.getByLabel(/What did/).fill("Waiting messages observed.");
+  await page.getByText("Save finding").click();
+  await expect(page.getByText("Finding saved")).toBeInViewport();
+  await page.getByLabel("Switch to light mode").click();
+  const preview = page.getByRole("button", { name: "Preview handoff" });
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/handoff.md",
+    async (route) => {
+      await gate;
+      await route.fulfill({ status: 503 });
+    },
+    { times: 1 },
+  );
+  await preview.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("status")).toContainText("Preparing Markdown");
+  await expect(dialog.getByText("Download Markdown")).toHaveCount(0);
+  release();
+  await expect(dialog.getByRole("alert")).toContainText("Couldn’t load");
+  await expect(dialog.getByText("Download Markdown")).toHaveCount(0);
+  await dialog.getByText("Try again").press("Enter");
+  const region = dialog.getByRole("region", { name: "Markdown snapshot" });
+  await expect(region).toContainText("Waiting messages observed.");
+  await expect(dialog.getByLabel("Close preview")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(region).toBeFocused();
+  await page.keyboard.press("PageDown");
+  await expect
+    .poll(() => region.evaluate((e) => e.scrollTop))
+    .toBeGreaterThan(0);
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByText("Download Markdown")).toBeFocused();
+  await expect(dialog.getByText("Download Markdown")).toBeInViewport({
+    ratio: 1,
+  });
+  await accessibility(page);
+  await page.setViewportSize({ width: 690, height: 320 });
+  expect(await region.evaluate((e) => e.clientHeight)).toBeGreaterThan(90);
+  await expect(dialog.getByText("Download Markdown")).toBeInViewport({
+    ratio: 1,
+  });
+  await dialog.getByText("Back to case").press("Enter");
+  await expect(preview).toBeFocused();
+  for (const invalid of [
+    { status: 206, contentType: "text/markdown", body: "# Partial" },
+    { status: 200, contentType: "text/html", body: "<h1>Unavailable</h1>" },
+    { status: 200, contentType: "text/markdown", body: "" },
+  ]) {
+    await page.route("**/handoff.md", (route) => route.fulfill(invalid), {
+      times: 1,
+    });
+    await preview.press("Enter");
+    await expect(dialog.getByRole("alert")).toContainText("Couldn’t load");
+    await expect(dialog.getByText("Download Markdown")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(preview).toBeFocused();
+  }
+});

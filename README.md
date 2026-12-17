@@ -8,7 +8,9 @@ Investigate a support ticket without losing the link between a claim and the eve
 
 ## Start a local investigation
 
-Choose **New case** from the inbox. Enter a title, impact summary and priority. Optionally name the service and ask a yes/no question. Select **Add evidence**, enter the event time in UTC and paste up to 2,000 characters of plain text. Reuse a trace ID to connect related events across sources. Select evidence, save an observation or unverified hypothesis, then export the handoff.
+Choose **New case** from the inbox. Enter a title, impact summary and priority. Optionally name the service and ask a yes/no question. Select **Add evidence**, enter the event time in UTC and paste up to 2,000 characters of plain text. Reuse a trace ID to connect related events across sources. Select at least one event and save an observation or unverified hypothesis.
+
+When **Finding saved** appears, choose **Preview handoff** in the top bar. Inspect the Markdown, including the evidence behind each citation. **Download Markdown** saves the exact file you reviewed, even if a second tab has since added a finding. To include later changes, close the preview and open it again. Reload the workspace to refresh the timeline and findings from another tab.
 
 The **Local cases** and **Demo cases** sections share one server-side SQLite database. A local case is visible to anyone who can reach that instance. There is no sign-in, encryption provided by the app, redaction or deletion workflow. Use a private loopback instance and **synthetic, non-sensitive text only**. Saved evidence is append-only. Exports include every event, even if the timeline is filtered. Review entries before saving or sharing a file.
 
@@ -19,7 +21,8 @@ See the [product decisions and verification log](docs/PRODUCT.md) for the usabil
 1. Open **CL-2048 · Duplicate charges after checkout**. The first case is open by default on desktop. On a phone, choose it in the inbox.
 2. Filter **All sources** to **API**. Compare the payment keys and check **E101** and **E104**.
 3. Select **Add finding** and record the observation “The retry used a different payment key for the same order.” Add “Check settlement for both authorizations” as the next step. Save.
-4. Follow a citation back to the event. Reload the page and choose **Export handoff**. The Markdown includes the original ticket, findings, questions and a UTC timeline with stable event anchors.
+4. Follow a citation back to the event. Reload the page and choose **Preview handoff**. The Markdown includes the original ticket, findings, questions and a UTC timeline with stable event anchors.
+5. Check the E101 and E104 references, then choose **Download Markdown** to save `CL-2048-handoff.md`. Use **Back to case** or Escape to return. With a keyboard, Tab from the close button to the Markdown, use Page Down to read, then Tab to the download button.
 
 **Follow the request.** Click the underlined `req-71a` to isolate the original API, payment and gateway events. Clear the trace and toggle **Group by source** to compare the two payment authorizations. Selected citations survive both view changes. The export always includes the entire case timeline.
 
@@ -72,13 +75,14 @@ npx playwright install chromium
 npm test
 ```
 
-For system Chromium, skip the browser install and run `CHROMIUM_PATH=/usr/bin/chromium npm test`. Playwright starts a fresh FastAPI process on loopback port 8110 with a temporary database. It opens the production UI, records findings, reloads and reads the downloaded Markdown at 1440 and 390 px. Checks include keyboard navigation, automated accessibility scans, empty search, failed requests and a 320 px viewport.
+For system Chromium, skip the browser install and run `CHROMIUM_PATH=/usr/bin/chromium npm test`. Playwright starts a fresh FastAPI process on loopback port 8110 with a temporary database. It opens the production UI, records findings, reloads and compares the UTF-8 bytes of the preview text with the downloaded files for demo and manual cases. A second tab changes a case between preview and download. Checks include keyboard navigation, automated accessibility scans, empty search, failed requests, 320 px width and 320 px landscape height.
 
-To exercise the image after building it and installing the browser dependencies, run `tests/check-image.sh` at the repository root. It uses a disposable volume and port 8110, runs the same browser suite, then replaces the container and checks the saved handoff. Set `CONTAINER_ENGINE=podman` to select Podman.
+To exercise the image after building it and installing the browser dependencies, run `tests/check-image.sh` at the repository root. Set `CHROMIUM_PATH` as above if using a system browser. The script uses a disposable volume and port 8110, runs the same browser suite, then replaces the container and compares SHA-256 hashes of demo and manual handoffs. Set `CONTAINER_ENGINE=podman` to select Podman.
 
 ## Design
 
 - React and TypeScript keep the case view and editor together. FastAPI serves the Vite build and a same-origin JSON API. Fonts and icons ship with the build.
+- Each preview fetches the full Markdown once with caching disabled. The browser displays the file as plain text and uses the same in-memory Blob for downloads. Failed reads offer a retry. Reopening requests a fresh export. No server-side archive of previous exports is kept.
 - At startup, ordered SQL migrations advance SQLite’s `user_version` in one transaction. A local case can start empty, with one optional investigation question. Migration 005 labels existing cases as demos. Manual events retain UTC occurrence and recording times. The intake forms use unique request IDs so a retry does not add a second case or event. An optional review links a finding to one same-case question. Its status is derived from the whole review history. A finding cites one or more events through `citations`. Composite foreign keys prevent links across cases. Findings and their citations commit together. Read transactions give the export a consistent snapshot.
 - Each open editor sends a UUID in the `Idempotency-Key` header. A receipt in `finding_requests` commits with the finding. Retrying after a lost response returns the case without duplicating a note. Reusing that key with different content returns HTTP 409. A new editor starts a new submission.
 - SQLite suits a local investigation with one writer. Input is manual. The app has no network targets, file uploads, automated root cause detection or remote ticket integration. A citation proves which event was referenced. The investigator evaluates whether it supports a claim.
