@@ -10,10 +10,13 @@ export default defineConfig({
     browserName: "chromium",
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
-  webServer: {
-    command: "python -m tests.serve",
-    cwd: "..",
-    url: baseURL + "/api/cases",
-    gracefulShutdown: { signal: "SIGTERM", timeout: 3000 },
-  },
+  webServer:
+    process.env.LEDGER_IMAGE_TEST === "1"
+      ? undefined
+      : {
+          command: "python -m tests.serve",
+          cwd: "..",
+          url: baseURL + "/api/cases",
+          gracefulShutdown: { signal: "SIGTERM", timeout: 3000 },
+        },
 });

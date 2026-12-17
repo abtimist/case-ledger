@@ -15,7 +15,18 @@ The authorizations alone do not establish two settled charges. Record possible e
 
 **Compare explanations.** Choose a question in the Investigation panel and attach an assessment to a finding. For example, the two payment keys suggest **Leans no** for reuse. Choose **Unclear** for settlement. Each assessment needs a note and at least one citation. Opposing directions show **Mixed evidence** regardless of the number of votes. An unclear review keeps a one-sided assessment uncertain. The handoff retains every assessment and reference.
 
-## Run locally
+## Run in one container
+
+Build locally with Docker BuildKit. A named volume keeps the SQLite file across replacements. The application runs as UID 10001 with a read-only root filesystem.
+
+```sh
+docker build -t case-ledger:local .
+docker run --rm --read-only -p 127.0.0.1:8000:8000 -v case-ledger-data:/data case-ledger:local
+```
+
+Open [localhost:8000](http://127.0.0.1:8000). No separate database or UI server is required. The Dockerfile also targets Podman with support for build secret mounts. For a build network with a private certificate authority, add `--secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt` to the build command, pointing to the trusted public CA bundle. The build reads this file during dependency installation only.
+
+## Run without a container
 
 Use Python 3.12 and Node 24 with npm. From the repository root on Linux or macOS, run
 
@@ -48,6 +59,8 @@ npm test
 ```
 
 For system Chromium, skip the browser install and run `CHROMIUM_PATH=/usr/bin/chromium npm test`. Playwright starts a fresh FastAPI process on loopback port 8110 with a temporary database. It opens the production UI, records findings, reloads and reads the downloaded Markdown at 1440 and 390 px. Checks include keyboard navigation, automated accessibility scans, empty search, failed requests and a 320 px viewport.
+
+To exercise the image after building it and installing the browser dependencies, run `tests/check-image.sh` at the repository root. It uses a disposable volume and port 8110, runs the same browser suite, then replaces the container and checks the saved handoff. Set `CONTAINER_ENGINE=podman` to select Podman.
 
 ## Design
 

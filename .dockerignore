@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!requirements.txt
+!ledger/
+!ledger/*.py
+!ledger/migrations/
+!ledger/migrations/*.sql
+!web/
+!web/index.html
+!web/package.json
+!web/package-lock.json
+!web/tsconfig.json
+!web/vite.config.ts
+!web/src/
+!web/src/**
+**/__pycache__
