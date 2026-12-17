@@ -123,3 +123,30 @@ test("Empty search, retry failed load, recover draft and cancel by keyboard", as
   await page.getByRole("link", { name: "Inbox" }).click();
   await expect(page.getByLabel("Search cases")).toBeVisible();
 });
+
+test("Follow a trace across sources, group events and keep citations in the editor", async ({
+  page,
+}) => {
+  await page.goto("/#CL-2048");
+  const filter = page.getByLabel("Filter by source");
+  await filter.selectOption("API");
+  await page.getByLabel("Cite E104").check();
+  await page.getByRole("button", { name: "Follow req-71a from E101" }).click();
+  await expect(page.getByText("3 linked")).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(3);
+  await expect(page.getByText("First charge authorized")).toBeVisible();
+  await expect(page.getByText("Second charge authorized")).toHaveCount(0);
+  await page.getByLabel("Cite E102").check();
+  await page.getByLabel("Clear trace filter").click();
+  await page.getByRole("button", { name: "Group by source" }).click();
+  const payments = page.getByRole("list", { name: /Payments/ });
+  await expect(payments.getByRole("listitem")).toHaveCount(2);
+  await expect(payments.getByRole("listitem").first()).toContainText("E102");
+  await expect(payments.getByRole("listitem").last()).toContainText("E105");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await noOverflow(page);
+  await page.getByRole("button", { name: "Add finding (2)" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Cite E104")).toBeChecked();
+  await expect(dialog.getByLabel("Cite E102")).toBeChecked();
+});

@@ -1,0 +1,204 @@
+import { useState } from "react";
+import {
+  Check,
+  ChevronDown,
+  CreditCard,
+  Globe,
+  Group,
+  Link2,
+  ListFilter,
+  MessageSquareText,
+  Server,
+  Workflow,
+  X,
+} from "lucide-react";
+import type { Evidence } from "./data";
+
+const icons = {
+  API: Server,
+  Ticket: MessageSquareText,
+  Payments: CreditCard,
+  Worker: Workflow,
+  Gateway: Globe,
+};
+const date = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+export function CheckEvent({
+  event,
+  selected,
+  onToggle,
+}: {
+  event: Evidence;
+  selected: string[];
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <label className="check">
+      <input
+        aria-label={"Cite " + event.id}
+        type="checkbox"
+        checked={selected.includes(event.id)}
+        onChange={() => onToggle(event.id)}
+      />
+      <span>
+        <Check size={13} />
+      </span>
+    </label>
+  );
+}
+
+type Filter = { source: string; trace: string };
+
+export function Timeline({
+  all,
+  filter,
+  setFilter,
+  selected,
+  onToggle,
+  highlight,
+  clearHighlight,
+}: {
+  all: Evidence[];
+  filter: Filter;
+  setFilter: (filter: Filter) => void;
+  selected: string[];
+  onToggle: (id: string) => void;
+  highlight: string;
+  clearHighlight: () => void;
+}) {
+  const [grouped, setGrouped] = useState(false);
+  const { trace, source } = filter;
+  const traces = new Map<string, Evidence[]>();
+  for (const event of all) {
+    if (!traces.has(event.trace)) traces.set(event.trace, []);
+    traces.get(event.trace)!.push(event);
+  }
+  const related = trace ? (traces.get(trace) ?? []) : all;
+  const events = related.filter((e) => !source || source === e.source);
+  const groups = new Map<string, Evidence[]>();
+  for (const event of events) {
+    const day = date.format(new Date(event.occurred_at)) + " · UTC";
+    const label = grouped ? event.source + " · " + day : day;
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label)!.push(event);
+  }
+
+  function follow(trace: string) {
+    setFilter({ source: "", trace });
+    requestAnimationFrame(() =>
+      document.getElementById("evidence-title")?.focus(),
+    );
+  }
+  return (
+    <section className="timeline">
+      <div className="row section-title">
+        <h2 id="evidence-title" tabIndex={-1}>
+          Evidence
+        </h2>
+        <span className="count">{events.length}</span>
+        <label className="filter row">
+          <ListFilter size={15} />
+          {source || "All sources"}
+          <ChevronDown size={14} />
+          <select
+            aria-label="Filter by source"
+            value={source}
+            onChange={(e) => setFilter({ ...filter, source: e.target.value })}
+          >
+            <option value="">All sources</option>
+            {[...new Set(related.map((e) => e.source))].sort().map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <button
+          aria-label="Group by source"
+          title="Group by source"
+          className="group"
+          aria-pressed={grouped}
+          onClick={() => setGrouped(!grouped)}
+        >
+          <Group />
+          <span>Group by source</span>
+        </button>
+      </div>
+      {trace && (
+        <div className="row related">
+          <Link2 size={15} />
+          <code>{trace}</code>
+          <span>{related.length} linked</span>
+          <button aria-label="Clear trace filter" onClick={() => follow("")}>
+            <X />
+            Clear
+          </button>
+        </div>
+      )}
+      {!events.length && <p className="empty">No evidence found.</p>}
+      {[...groups].map(([label, rows]) => (
+        <div key={label}>
+          <div className="date row">{label}</div>
+          <ol aria-label={label}>
+            {rows.map((e) => {
+              const Icon = icons[e.source];
+              return (
+                <li
+                  id={e.id}
+                  key={e.id}
+                  tabIndex={-1}
+                  className={
+                    "event " +
+                    e.source +
+                    (selected.includes(e.id) ? " selected" : "") +
+                    (highlight === e.id ? " highlight" : "")
+                  }
+                  onBlur={clearHighlight}
+                >
+                  <span className="node">
+                    <Icon size={16} />
+                  </span>
+                  <div className="event-body">
+                    <div className="row event-meta">
+                      <b>{e.source}</b>
+                      <time dateTime={e.occurred_at}>
+                        {e.occurred_at.slice(11, 19)}
+                      </time>
+                      <code>{e.id}</code>
+                    </div>
+                    <h3>{e.title}</h3>
+                    <p>{e.detail}</p>
+                    {traces.get(e.trace)!.length > 1 ? (
+                      <button
+                        className="trace row"
+                        aria-pressed={trace === e.trace}
+                        aria-label={"Follow " + e.trace + " from " + e.id}
+                        onClick={() => follow(trace ? "" : e.trace)}
+                      >
+                        <Link2 size={13} />
+                        {e.trace}
+                      </button>
+                    ) : (
+                      <code className="trace row">
+                        <Link2 size={13} />
+                        {e.trace}
+                      </code>
+                    )}
+                  </div>
+                  <CheckEvent
+                    event={e}
+                    selected={selected}
+                    onToggle={onToggle}
+                  />
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      ))}
+    </section>
+  );
+}

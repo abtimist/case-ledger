@@ -1,62 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
-  Check,
-  ChevronDown,
   CircleHelp,
-  CreditCard,
   FileText,
-  Globe,
   Link2,
-  ListFilter,
-  MessageSquareText,
   Plus,
-  Server,
   SquarePen,
-  Workflow,
   X,
 } from "lucide-react";
-import { endpoint, type Case, type Evidence, type Finding } from "./data";
+import { endpoint, type Case, type Finding } from "./data";
+
+import { Timeline, CheckEvent } from "./Timeline";
 
 type Props = { item: Case; onChange: (item: Case) => void };
-const icons = {
-  API: Server,
-  Ticket: MessageSquareText,
-  Payments: CreditCard,
-  Worker: Workflow,
-  Gateway: Globe,
-};
-const date = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-function CheckEvent({
-  event,
-  selected,
-  onToggle,
-}: {
-  event: Evidence;
-  selected: string[];
-  onToggle: (id: string) => void;
-}) {
-  return (
-    <label className="check">
-      <input
-        aria-label={"Cite " + event.id}
-        type="checkbox"
-        checked={selected.includes(event.id)}
-        onChange={() => onToggle(event.id)}
-      />
-      <span>
-        <Check size={13} />
-      </span>
-    </label>
-  );
-}
-
 function Editor({
   item,
   onChange,
@@ -188,18 +144,18 @@ function Editor({
 }
 
 export function Investigation({ item, onChange }: Props) {
-  const [source, setSource] = useState("");
+  const [filter, setFilter] = useState({ source: "", trace: "" });
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
   const [highlight, setHighlight] = useState("");
-  const events = item.events.filter((e) => !source || source === e.source);
+
   function toggle(id: string) {
     setSelected((ids) =>
       ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id],
     );
   }
   function locate(id: string) {
-    setSource("");
+    setFilter({ source: "", trace: "" });
     setHighlight(id);
     requestAnimationFrame(() => {
       const el = document.getElementById(id);
@@ -224,74 +180,15 @@ export function Investigation({ item, onChange }: Props) {
           Add finding{selected.length > 0 && " (" + selected.length + ")"}
         </button>
       </div>
-      <section className="timeline">
-        <div className="row section-title">
-          <h2>Evidence</h2>
-          <span className="count">{events.length}</span>
-          <label className="filter row">
-            <ListFilter size={15} />
-            {source || "All sources"}
-            <ChevronDown size={14} />
-            <select
-              aria-label="Filter by source"
-              value={source}
-              onChange={(e) => setSource(e.target.value)}
-            >
-              <option value="">All sources</option>
-              {[...new Set(item.events.map((e) => e.source))]
-                .sort()
-                .map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-            </select>
-          </label>
-        </div>
-        {!!events.length && (
-          <div className="date row">
-            {date.format(new Date(events[0].occurred_at))} · UTC
-          </div>
-        )}
-        {!events.length && <p className="empty">No evidence found.</p>}
-        <ol>
-          {events.map((e) => {
-            const Icon = icons[e.source];
-            return (
-              <li
-                id={e.id}
-                key={e.id}
-                tabIndex={-1}
-                className={
-                  "event " +
-                  e.source +
-                  (selected.includes(e.id) ? " selected" : "") +
-                  (highlight === e.id ? " highlight" : "")
-                }
-                onBlur={() => setHighlight("")}
-              >
-                <span className="node">
-                  <Icon size={16} />
-                </span>
-                <div className="event-body">
-                  <div className="row event-meta">
-                    <b>{e.source}</b>
-                    <time dateTime={e.occurred_at}>
-                      {e.occurred_at.slice(11, 19)}
-                    </time>
-                    <code>{e.id}</code>
-                  </div>
-                  <h3>{e.title}</h3>
-                  <p>{e.detail}</p>
-                  <code className="trace row">
-                    <Link2 size={13} />
-                    {e.trace}
-                  </code>
-                </div>
-                <CheckEvent event={e} selected={selected} onToggle={toggle} />
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+      <Timeline
+        all={item.events}
+        filter={filter}
+        setFilter={setFilter}
+        selected={selected}
+        onToggle={toggle}
+        highlight={highlight}
+        clearHighlight={() => setHighlight("")}
+      />
       <aside className="notes">
         <div className="row section-title">
           <h2>Investigation</h2>

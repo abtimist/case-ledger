@@ -9,6 +9,8 @@ Investigate a support ticket without losing the link between a claim and the eve
 3. Select **Add finding** and record the observation “The retry used a different payment key for the same order.” Add “Check settlement for both authorizations” as the next step. Save.
 4. Follow a citation back to the event. Reload the page and choose **Export handoff**. The Markdown includes the original ticket, findings, questions and a UTC timeline with stable event anchors.
 
+**Follow the request.** Click the underlined `req-71a` to isolate the original API, payment and gateway events. Clear the trace and toggle **Group by source** to compare the two payment authorizations. Selected citations survive both view changes. The export always includes the entire case timeline.
+
 The authorizations alone do not establish two settled charges. Record possible explanations as **Hypothesis**. They stay explicitly unverified in both the workspace and the export.
 
 ## Run locally
