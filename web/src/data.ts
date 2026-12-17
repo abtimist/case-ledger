@@ -14,7 +14,14 @@ export interface Evidence {
   source: "API" | "Ticket" | "Gateway" | "Worker" | "Payments";
   detail: string;
 }
+export type Stance = "Leans yes" | "Leans no" | "Unclear";
+export interface Lead {
+  id: number;
+  question: string;
+  status: "Open" | "Mixed evidence" | Stance;
+}
 export interface Finding {
+  review: { lead_id: number; stance: Stance } | null;
   id: number;
   kind: "Observation" | "Hypothesis";
   note: string;
@@ -24,7 +31,7 @@ export interface Finding {
 export interface Case extends Ticket {
   summary: string;
   events: Evidence[];
-  leads: { id: number; question: string }[];
+  leads: Lead[];
   findings: Finding[];
 }
 

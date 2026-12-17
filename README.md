@@ -13,6 +13,8 @@ Investigate a support ticket without losing the link between a claim and the eve
 
 The authorizations alone do not establish two settled charges. Record possible explanations as **Hypothesis**. They stay explicitly unverified in both the workspace and the export.
 
+**Compare explanations.** Choose a question in the Investigation panel and attach an assessment to a finding. For example, the two payment keys suggest **Leans no** for reuse. Choose **Unclear** for settlement. Each assessment needs a note and at least one citation. Opposing directions show **Mixed evidence** regardless of the number of votes. An unclear review keeps a one-sided assessment uncertain. The handoff retains every assessment and reference.
+
 ## Run locally
 
 Use Python 3.12 and Node 24 with npm. From the repository root on Linux or macOS, run
@@ -50,6 +52,6 @@ For system Chromium, skip the browser install and run `CHROMIUM_PATH=/usr/bin/ch
 ## Design
 
 - React and TypeScript keep the case view and editor together. FastAPI serves the Vite build and a same-origin JSON API. Fonts and icons ship with the build.
-- At startup, ordered SQL migrations advance SQLite’s `user_version` in one transaction. Each case has immutable events and investigation questions. A finding cites one or more events through `citations`. Composite foreign keys prevent links across cases. Findings and their citations commit together. Read transactions give the export a consistent snapshot.
+- At startup, ordered SQL migrations advance SQLite’s `user_version` in one transaction. Each case has immutable events and investigation questions. An optional review links a finding to one same-case question. Its status is derived from the whole review history. A finding cites one or more events through `citations`. Composite foreign keys prevent links across cases. Findings and their citations commit together. Read transactions give the export a consistent snapshot.
 - SQLite suits a local investigation with one writer. There is no ingestion, automated root cause detection, customer data or remote ticket integration. A citation proves which event was referenced. The investigator evaluates whether it supports a claim.
 - [Zendesk ticket events](https://support.zendesk.com/hc/en-us/articles/4408829602970-Viewing-all-events-for-ticket-updates) informed the chronological view. [Sentry issue details](https://docs.sentry.io/product/issues/issue-details/) informed source filtering and event context.

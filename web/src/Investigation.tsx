@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   CircleHelp,
+  ChevronRight,
   FileText,
   Link2,
   Plus,
   SquarePen,
   X,
 } from "lucide-react";
-import { endpoint, type Case, type Finding } from "./data";
+import { endpoint, type Case, type Finding, type Lead } from "./data";
 
 import { Timeline, CheckEvent } from "./Timeline";
 
@@ -19,7 +20,9 @@ function Editor({
   selected,
   onToggle,
   close,
+  lead,
 }: Props & {
+  lead: Lead | null;
   selected: string[];
   onToggle: (id: string) => void;
   close: () => void;
@@ -48,6 +51,9 @@ function Editor({
           kind,
           next_step: form.get("next"),
           event_ids: selected,
+          review: lead
+            ? { lead_id: lead.id, stance: form.get("stance") }
+            : null,
         }),
       });
       if (!response.ok) throw Error();
@@ -68,7 +74,7 @@ function Editor({
     >
       <form onSubmit={submit}>
         <div className="row editor-title">
-          <h2 id="editor-title">Add finding</h2>
+          <h2 id="editor-title">{lead ? "Assess question" : "Add finding"}</h2>
           <button
             disabled={busy}
             type="button"
@@ -80,6 +86,23 @@ function Editor({
           </button>
         </div>
         <fieldset disabled={busy}>
+          {lead && (
+            <div className="assessment">
+              <strong>{lead.question}</strong>
+              <label className="row">
+                Evidence
+                <select
+                  name="stance"
+                  defaultValue="Unclear"
+                  aria-label="Assessment"
+                >
+                  <option>Unclear</option>
+                  <option>Leans yes</option>
+                  <option>Leans no</option>
+                </select>
+              </label>
+            </div>
+          )}
           <div className="choice row">
             {(["Observation", "Hypothesis"] as const).map((k) => (
               <button
@@ -146,7 +169,7 @@ function Editor({
 export function Investigation({ item, onChange }: Props) {
   const [filter, setFilter] = useState({ source: "", trace: "" });
   const [selected, setSelected] = useState<string[]>([]);
-  const [editing, setEditing] = useState(false);
+  const [editor, setEditor] = useState<{ lead: Lead | null } | null>(null);
   const [highlight, setHighlight] = useState("");
 
   function toggle(id: string) {
@@ -165,7 +188,7 @@ export function Investigation({ item, onChange }: Props) {
   }
   function saved(next: Case) {
     onChange(next);
-    setEditing(false);
+    setEditor(null);
     setSelected([]);
     requestAnimationFrame(() => document.getElementById("findings")?.focus());
   }
@@ -175,7 +198,10 @@ export function Investigation({ item, onChange }: Props) {
         <button onClick={() => document.getElementById("findings")?.focus()}>
           Findings ({item.findings.length})
         </button>
-        <button className="primary mobile-add" onClick={() => setEditing(true)}>
+        <button
+          className="primary mobile-add"
+          onClick={() => setEditor({ lead: null })}
+        >
           <Plus />
           Add finding{selected.length > 0 && " (" + selected.length + ")"}
         </button>
@@ -193,7 +219,10 @@ export function Investigation({ item, onChange }: Props) {
         <div className="row section-title">
           <h2>Investigation</h2>
         </div>
-        <button className="primary add" onClick={() => setEditing(true)}>
+        <button
+          className="primary add"
+          onClick={() => setEditor({ lead: null })}
+        >
           <Plus />
           Add finding{selected.length > 0 && " (" + selected.length + ")"}
         </button>
@@ -204,7 +233,23 @@ export function Investigation({ item, onChange }: Props) {
           </h3>
           <ul>
             {item.leads.map((l) => (
-              <li key={l.id}>{l.question}</li>
+              <li key={l.id}>
+                <button
+                  onClick={() => setEditor({ lead: l })}
+                  className="row"
+                  aria-label={"Assess " + l.question + " " + l.status}
+                >
+                  <span>
+                    {l.question}
+                    <small
+                      className={l.status === "Mixed evidence" ? "mixed" : ""}
+                    >
+                      {l.status}
+                    </small>
+                  </span>
+                  <ChevronRight />
+                </button>
+              </li>
             ))}
           </ul>
         </div>
@@ -228,6 +273,12 @@ export function Investigation({ item, onChange }: Props) {
                 {f.kind}
                 {f.kind === "Hypothesis" && " · Unverified"}
               </h3>
+              {f.review && (
+                <div className="review">
+                  {item.leads.find((l) => l.id === f.review?.lead_id)?.question}{" "}
+                  <strong>{f.review.stance}</strong>
+                </div>
+              )}
               <p>{f.note}</p>
               {f.next_step && (
                 <div className="step row">
@@ -251,13 +302,14 @@ export function Investigation({ item, onChange }: Props) {
           ))
         )}
       </aside>
-      {editing && (
+      {editor && (
         <Editor
+          lead={editor.lead}
           item={item}
           onChange={saved}
           selected={selected}
           onToggle={toggle}
-          close={() => setEditing(false)}
+          close={() => setEditor(null)}
         />
       )}
     </div>

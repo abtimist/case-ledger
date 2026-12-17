@@ -150,3 +150,38 @@ test("Follow a trace across sources, group events and keep citations in the edit
   await expect(dialog.getByLabel("Cite E104")).toBeChecked();
   await expect(dialog.getByLabel("Cite E102")).toBeChecked();
 });
+
+test("Preserve cited disagreement in the workspace and downloaded handoff", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto("/#CL-2044");
+  const question = page.getByRole("button", {
+    name: /Assess Did the stock update/,
+  });
+  for (const [stance, note, ref] of [
+    ["Leans no", "Storefront still shows the old count.", "E504"],
+    ["Leans yes", "Catalog recorded 32 units.", "E502"],
+  ]) {
+    await question.click();
+    const editor = page.getByRole("dialog");
+    await editor.getByLabel("Assessment").selectOption(stance);
+    await editor.getByLabel(/What did/).fill(note);
+    await expect(editor.getByText("Save finding")).toBeDisabled();
+    await editor.getByLabel("Cite " + ref).check();
+    await noOverflow(page);
+    await editor.getByText("Save finding").click();
+    await expect(page.getByText(note)).toBeVisible();
+  }
+  await page.reload();
+  await expect(question).toContainText("Mixed evidence");
+  await expect(page.getByRole("article")).toHaveCount(2);
+  const file = page.waitForEvent("download");
+  await page.getByText("Export handoff").click();
+  const markdown = await readFile(await (await file).path(), "utf8");
+  expect(markdown).toContain(
+    "Did the stock update reach the catalog? **Mixed evidence**",
+  );
+  expect(markdown).toContain("[E504](#e504)");
+  expect(markdown).toContain("[E502](#e502)");
+});

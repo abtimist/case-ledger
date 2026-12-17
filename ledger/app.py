@@ -12,6 +12,13 @@ from .db import connection, migrate
 from .handoff import render
 
 
+class Review(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    lead_id: int = Field(gt=0, strict=True)
+    stance: Literal["Leans yes", "Leans no", "Unclear"]
+
+
 class Finding(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -20,12 +27,25 @@ class Finding(BaseModel):
     next_step: str = Field(default="", max_length=400)
     event_ids: list[str] = Field(min_length=1, max_length=50)
 
+    review: Review | None = None
+
     @field_validator("event_ids")
     @classmethod
     def unique_refs(cls, ids: list[str]):
         if len(set(ids)) != len(ids):
             raise ValueError("Each event can only be cited once")
         return ids
+
+
+def summarize(stances: set[str]) -> str:
+    """Show disagreement without voting or inferring a resolution."""
+    if not stances:
+        return "Open"
+    if {"Leans yes", "Leans no"} <= stances:
+        return "Mixed evidence"
+    if "Unclear" in stances:
+        return "Unclear"
+    return next(iter(stances))
 
 
 def snapshot(db: sqlite3.Connection, case_id: str) -> dict:
@@ -44,7 +64,17 @@ def snapshot(db: sqlite3.Connection, case_id: str) -> dict:
         "SELECT * FROM citations WHERE case_id = ? ORDER BY event_id"
     ):
         refs[citation["finding_id"]].append(citation["event_id"])
+    reviews = {}
+    stances = {lead["id"]: set() for lead in leads}
+    for review in collect(
+        "SELECT finding_id, lead_id, stance FROM reviews WHERE case_id = ?"
+    ):
+        reviews[review["finding_id"]] = review
+        stances[review["lead_id"]].add(review["stance"])
+    for lead in leads:
+        lead["status"] = summarize(stances[lead["id"]])
     for f in findings:
+        f["review"] = reviews.get(f["id"])
         f["event_ids"] = refs[f["id"]]
     return dict(row) | {"events": events, "leads": leads, "findings": findings}
 
@@ -78,6 +108,10 @@ def create_app(path: Path) -> FastAPI:
             case = snapshot(db, case_id)
             if not set(data.event_ids) <= {e["id"] for e in case["events"]}:
                 raise HTTPException(422, "Use evidence from this case")
+            if data.review and data.review.lead_id not in {
+                lead["id"] for lead in case["leads"]
+            }:
+                raise HTTPException(422, "Review a question from this case")
             new_id = db.execute(
                 "INSERT INTO findings(case_id, kind, note, next_step) VALUES (?, ?, ?, ?)",
                 (case_id, data.kind, data.note, data.next_step),
@@ -86,6 +120,11 @@ def create_app(path: Path) -> FastAPI:
                 "INSERT INTO citations(case_id, finding_id, event_id) VALUES (?, ?, ?)",
                 [(case_id, new_id, event_id) for event_id in data.event_ids],
             )
+            if data.review:
+                db.execute(
+                    "INSERT INTO reviews(finding_id, case_id, lead_id, stance) VALUES (?, ?, ?, ?)",
+                    (new_id, case_id, data.review.lead_id, data.review.stance),
+                )
             return snapshot(db, case_id)
 
     @app.get("/api/cases/{case_id}/handoff.md")

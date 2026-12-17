@@ -97,3 +97,65 @@ def test_database_rejects_cross_case_citation(client, tmp_path):
         db.execute(
             "INSERT INTO citations VALUES ('CL-2048', ?, 'E201')", (finding["id"],)
         )
+
+
+def test_conflicting_reviews_preserve_both_claims_and_uncertainty(client):
+    def record(stance, note, event):
+        response = client.post(
+            CASE + "/findings",
+            json=NOTE
+            | {
+                "note": note,
+                "event_ids": [event],
+                "review": {"lead_id": 2, "stance": stance},
+            },
+        )
+        assert response.status_code == 201
+        return response.json()["leads"][1]["status"]
+
+    assert record("Leans yes", "The buyer saw two alerts.", "E106") == "Leans yes"
+    assert record("Unclear", "There is no capture record.", "E105") == "Unclear"
+    assert record("Leans no", "Settlement is pending.", "E102") == "Mixed evidence"
+    assert record("Leans yes", "Both amounts match.", "E106") == "Mixed evidence"
+    text = client.get(CASE + "/handoff.md").text
+    assert "Did both authorizations settle? **Mixed evidence**" in text
+    assert "**Leans yes**" in text and "**Leans no**" in text
+    assert "Settlement is pending." in text and "The buyer saw two alerts." in text
+    assert "**Open**" in text and "confirmed" not in text.lower()
+
+
+@pytest.mark.parametrize(
+    "review",
+    [
+        {"lead_id": 3, "stance": "Leans yes"},
+        {"lead_id": 2, "stance": "Confirmed"},
+        {"lead_id": 2},
+        {"stance": "Leans no"},
+    ],
+)
+def test_invalid_review_rolls_back_finding(client, review):
+    response = client.post(CASE + "/findings", json=NOTE | {"review": review})
+    assert response.status_code == 422
+    assert not client.get(CASE).json()["findings"]
+
+
+def test_upgrade_keeps_existing_citations(tmp_path):
+    from pathlib import Path
+
+    path = tmp_path / "old.sqlite"
+    root = Path(__file__).parents[1] / "ledger" / "migrations"
+    with sqlite3.connect(path) as db:
+        for migration in ["001_ledger.sql", "002_demo.sql"]:
+            db.executescript((root / migration).read_text())
+        db.execute("PRAGMA user_version = 2")
+        db.execute(
+            "INSERT INTO findings(case_id,kind,note,next_step) VALUES ('CL-2048','Observation','Prior note','')"
+        )
+        db.execute("INSERT INTO citations VALUES ('CL-2048',1,'E101')")
+    db.close()
+    with TestClient(create_app(path)) as client:
+        detail = client.get(CASE).json()
+        assert detail["findings"][0]["review"] is None
+        assert detail["leads"][0]["status"] == "Open"
+        assert "Prior note" in client.get(CASE + "/handoff.md").text
+        assert detail["findings"][0]["event_ids"] == ["E101"]

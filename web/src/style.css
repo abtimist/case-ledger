@@ -536,12 +536,69 @@ nav {
 .questions h3 svg {
   color: var(--muted);
 }
-.questions li {
-  margin: 11px 0 0 17px;
-  padding-left: 2px;
+.questions ul {
+  list-style: none;
 }
-li::marker {
+.questions li + li {
+  border-top: 1px solid var(--line);
+}
+.questions button {
+  background: none;
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  line-height: 1.5;
+  padding: 10px 0;
+  border: none;
+  color: var(--sub);
+  font-weight: 450;
+}
+.questions li:last-child button {
+  padding-bottom: 0;
+}
+.questions button:not(:disabled):hover {
+  background: none;
+  color: var(--text);
+}
+.questions button svg {
   color: var(--muted);
+}
+.questions button:hover svg {
+  color: var(--accent);
+}
+.questions small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.questions .mixed {
+  color: var(--orange);
+}
+.assessment {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.assessment label {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.assessment select {
+  flex: 1;
+  padding: 7px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.review {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.review strong {
+  color: var(--sub);
 }
 .blank {
   border: 1px dashed var(--edge);
