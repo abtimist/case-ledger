@@ -314,6 +314,7 @@ for (const width of [1440, 320]) {
       await accessibility(page);
       await dialog.getByText("Create case").click();
       await expect(page).toHaveURL(/#CL-\d+/);
+      await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
       await expect(page.getByText("Start the evidence timeline")).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Add finding" }),

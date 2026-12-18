@@ -2,6 +2,8 @@
 
 **Target task.** Turn a support report into a handoff another engineer can audit. The working branch is `work/case-ledger`. Keep `main` unchanged. The [runbook](../README.md) covers setup, limits and tests.
 
+**Current interface.** See the [matched desktop and phone screenshots](DESIGN.md#matched-screens) and [keyboard and contrast checks](DESIGN.md#keyboard-reflow-and-contrast). Earlier images below record the interface at each experiment.
+
 ## Ranked decisions
 
 | Rank | Problem observed | Decision | Check |
@@ -106,6 +108,12 @@ At both widths CL-2060 opened with E541, E545 and E550 visible in the filtered t
 
 The lookup accepts the same 1–64 ASCII letters, digits, dots, hyphens and underscores as a populated trace field. Exact equality preserves case and treats underscores literally. The browser cancels superseded lookups and keeps ordinary case matches available on failure. The search field retains its value when returning to the inbox on a phone. A same-tab evidence save refreshes the result count.
 
+## Investigation workspace review
+
+At 320 px the active case ID disappeared. Keyboard users could land on Findings without a visible focus indicator. Trace clearing and a late case load could also take focus from the next action. The [interface review](DESIGN.md) records both reproductions, the design references and the measured results.
+
+The timeline now lines up IDs and UTC timestamps, labels the citation column, and keeps an event’s original entry below its correction. A citation jump focuses its destination immediately. The brief icon movement is optional. The same label, outline and highlight stay present with reduced motion. Intake, exact trace lookup, assessment rules, schema and Markdown generation stay unchanged.
+
 ## Resume checkpoint
 
 The local intake change at `ec40759` added migration 005. It separates local and demo cases, records event time and entry time, and deduplicates retries. That checkpoint passed 41 Python tests and 9 Playwright tests.
@@ -117,5 +125,7 @@ Migration 006 adds a case-scoped correction history. Verification covers opening
 On 18 December 2026, `python -m pytest -q` passed 50 tests. Ruff, Prettier and `npm run build` passed. `CHROMIUM_PATH=/usr/bin/chromium npm test` passed 13 Playwright tests in the production UI. `CHROMIUM_PATH=/usr/bin/chromium tests/check-image.sh` passed the same 13 against the Docker image. After container replacement the SHA-256 hashes matched for one demo and four local handoffs, including the two with correction histories.
 
 The trace lookup checkpoint passed 59 Python tests, Ruff, Prettier, the production build and 15 Chromium tests locally. The same 15 passed in the read-only Docker container. All six tested handoff hashes matched after container replacement. An additional upgrade check from schema 6 to 7 preserved a cited correction and returned the right case for its trace. SQLite used the `events_by_trace` covering index.
+
+The interface checkpoint on 18 December 2026 passed 59 Python tests, Ruff, Prettier, TypeScript and the production build. All 21 Chromium tests passed locally and again against the read-only, non-root Docker image. Checksums for all six handoffs matched after container replacement. Two additional runs of the [screenshot review](DESIGN.md#repeat-the-review) matched preview and download bytes across both themes and three widths. The [timing comparison](DESIGN.md#citation-timing) records intermittent long frames under 4× CPU throttling. Their cause remains open.
 
 Resolve the exact tip with `git ls-remote origin refs/heads/work/case-ledger` and compare to `git rev-parse HEAD` before resuming. The next open question is whether a reader can interpret a correction without help. Use the exercise above if a participant is available. For the trace-only task, omit the service name and ask which service owns the receipt. Defer further controls until there is evidence of where someone gets stuck.

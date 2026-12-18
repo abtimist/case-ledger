@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft,
+  Building2,
   ChevronRight,
   Database,
+  FolderOpen,
   FileSearch,
   Inbox,
   Plus,
-  LoaderCircle,
   Sun,
   Moon,
   Search,
@@ -24,6 +25,7 @@ import { Handoff } from "./Handoff";
 import { Intake } from "./Intake";
 import { Investigation } from "./Investigation";
 import "@fontsource-variable/inter";
+import "@fontsource-variable/source-serif-4";
 import "./style.css";
 
 const themeKey = "case-ledger.theme";
@@ -61,15 +63,23 @@ function ThemeButton() {
   );
 }
 
-function Status({ failed, retry }: { failed?: boolean; retry: () => void }) {
+function Status({
+  failed,
+  retry,
+  subject = "inbox",
+}: {
+  failed?: boolean;
+  retry: () => void;
+  subject?: string;
+}) {
   return failed ? (
     <div role="alert" className="notice">
       <TriangleAlert />
-      Couldn’t load cases. <button onClick={retry}>Try again</button>
+      Couldn’t load the {subject}. <button onClick={retry}>Try again</button>
     </div>
   ) : (
     <div role="status" className="notice">
-      <LoaderCircle className="spin" /> Loading…
+      Loading the {subject}…
     </div>
   );
 }
@@ -174,7 +184,12 @@ function Queue({
       )}
       {!visible.length && !pending && !failed && !matches && (
         <div className="empty">
-          {!query && "Your inbox is empty"}
+          {!query && (
+            <>
+              <strong>Your inbox is empty</strong>
+              <p>Choose New case to start an investigation.</p>
+            </>
+          )}
           {query && <p>Trace IDs must match exactly, including case.</p>}
           {search && (
             <button
@@ -225,6 +240,7 @@ function Queue({
               >
                 <span className="row">
                   <code>{t.id}</code>
+                  {active === t.id && <ChevronRight size={15} />}
                   <Priority value={t.priority} />
                 </span>
                 <strong>{t.title}</strong>
@@ -264,9 +280,14 @@ function CaseView({
   } = useResource<Case>(endpoint(id));
   const [preview, setPreview] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.title = id + " • Case Ledger";
-    if ((location.hash || selection) && item)
+    // A slow response must not move focus out of search or a toolbar action.
+    const focus = document.activeElement;
+    const navigating =
+      focus === document.body ||
+      (selection && focus?.matches(".ticket[aria-current], .new-case"));
+    if ((location.hash || selection) && item && navigating)
       heading.current?.focus({ preventScroll: true });
     return () => {
       document.title = "Case Ledger • Inbox";
@@ -275,15 +296,19 @@ function CaseView({
   return (
     <main>
       <div className="toolbar row">
-        <a href="#" className="back row">
+        <a href="#" className="back row" aria-label="Inbox">
           <ArrowLeft size={16} />
-          Inbox
+          <span>Inbox</span>
         </a>
         <span className="crumb row">
-          Workspace <ChevronRight /> Inbox
+          <FolderOpen /> Case
         </span>
-        <ChevronRight className="separator" />
         <code>{id}</code>
+        {item && !compact && (
+          <span className="origin">
+            {item.origin === "demo" ? "Demo case" : "Local case"}
+          </span>
+        )}
         <button
           className="export"
           disabled={!item?.findings.length}
@@ -302,14 +327,23 @@ function CaseView({
       </div>
       {preview && <Handoff id={id} close={() => setPreview(false)} />}
       {!item ? (
-        <Status failed={failed} retry={retry} />
+        <Status failed={failed} retry={retry} subject="case" />
       ) : (
         <>
           <header className="overview">
             <div className="row meta">
               <Priority value={item.priority} />
-              <span>{item.origin === "demo" ? "Demo case" : "Local case"}</span>
-              {item.account && <span>{item.account}</span>}
+              {compact && (
+                <span>
+                  {item.origin === "demo" ? "Demo case" : "Local case"}
+                </span>
+              )}
+              {item.account && (
+                <span className="row service">
+                  <Building2 size={15} />
+                  {item.account}
+                </span>
+              )}
             </div>
             <h1 ref={heading} tabIndex={-1}>
               {item.title}
@@ -367,10 +401,11 @@ function App() {
       {(!compact || !active) && (
         <aside className="sidebar">
           <div className="brand row">
-            <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+            <svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true">
               <path
-                d="M2 7L14 1L26 7L14 13Z M2 11L14 17L26 11V15L14 21L2 15Z M2 19L14 25L26 19V22L14 28L2 22Z"
                 fill="currentColor"
+                fillRule="evenodd"
+                d="M6 1h21v25H6a2 2 0 0 0 0 4h21v2H6a5 5 0 0 1-5-5V6a5 5 0 0 1 5-5ZM7 1h2v25H7ZM13 8h10v2H13Zm0 5h10v2H13Zm0 5h6v2h-6Z"
               />
             </svg>
             Case Ledger
@@ -389,6 +424,7 @@ function App() {
               }}
               created={(item) => {
                 replace([item, ...data.filter((t) => t.id !== item.id)]);
+                setSelection({ id: item.id, trace: "" });
                 location.hash = item.id;
                 setHash(item.id);
               }}

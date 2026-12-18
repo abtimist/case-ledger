@@ -1,16 +1,24 @@
 # Case Ledger
 
-Investigate a support ticket without losing the link between a claim and the events behind it. Case Ledger ships with five fictional incidents and a local SQLite database. No external connections, account setup or API keys are needed at runtime.
+Trace a support ticket from the first report to a cited finding and a Markdown handoff. Case Ledger runs locally with SQLite and five fictional incidents. It needs no external connections, account setup or API keys at runtime.
 
-![A checkout investigation showing the first request and retry alongside the cited finding](docs/workspace.png)
+![CL-2048 in light mode. E101 and E104 show different payment keys for the same order. The finding cites both events.](docs/workspace.png)
 
-[Read the example Markdown handoff](docs/example-handoff.md) from this synthetic investigation. A fresh database starts with no findings.
+[View the desktop in dark mode](docs/workspace-dark.png) · [Read the example Markdown handoff](docs/example-handoff.md) · [Run the seeded walkthrough](#try-the-seeded-walkthrough)
+
+The same investigation on a phone, from inbox to export
+
+| Choose a case | Follow a trace | Review the handoff |
+| --- | --- | --- |
+| [![Demo inbox with five cases](docs/phone-inbox.png)](docs/phone-inbox.png) | [![Three events linked by req-71a with UTC times and citation controls](docs/phone-trace.png)](docs/phone-trace.png) | [![Markdown preview showing the finding and both citations](docs/phone-handoff.png)](docs/phone-handoff.png) |
+
+These Chromium captures use synthetic data. The walkthrough adds one finding to a fresh database. [See the before and after comparison](docs/DESIGN.md).
 
 ## Find a case by trace ID
 
-Type `req-71a` into the inbox search field. The matching card shows the trace and its event count. Press Tab and Enter to open CL-2048 with three matching events. Choose **Clear** beside the trace to see the full timeline. The handoff always includes the whole case.
+Type `req-71a` into the inbox search field. The matching row shows the trace and its event count. Press Tab and Enter to open CL-2048 with three matching events. Choose **Clear** beside the trace to see the full timeline. The handoff always includes the whole case.
 
-Case ID, title, service and priority accept partial, case-insensitive searches. Trace IDs use the complete, case-sensitive value with surrounding whitespace ignored. The same ID can occur in separate cases. Check the service and case ID on each card before opening it. The trace filter stays in the current tab. Opening a case link in a new tab loads its full timeline. Reload the inbox for changes made elsewhere.
+Case ID, title, service and priority accept partial, case-insensitive searches. Trace IDs use the complete, case-sensitive value with surrounding whitespace ignored. The same ID can occur in separate cases. Check the service and case ID on each row before opening it. The trace filter stays in the current tab. Opening a case link in a new tab loads its full timeline. Reload the inbox for changes made elsewhere.
 
 ## Start a local investigation
 
@@ -35,14 +43,14 @@ Follow **See correction** beside a finding to review the event. Questions that r
 ## Try the seeded walkthrough
 
 1. Open **CL-2048 · Duplicate charges after checkout**. The first case is open by default on desktop. On a phone, choose it in the inbox.
-2. Filter **All sources** to **API**. Compare the payment keys and check **E101** and **E104**.
-3. Select **Add finding** and record the observation “The retry used a different payment key for the same order.” Add “Check settlement for both authorizations” as the next step. Save.
+2. Follow `req-71a` from **E101** to see the first request, authorization and timeout. Clear the trace. Filter **All sources** to **API**, compare the payment keys and check **E101** and **E104** under **Cite**.
+3. Under **Questions to check**, choose **Did the retry reuse the original payment key?** Set **Assessment** to **Leans no** and record the observation “The retry used a different payment key for the same order.” Add “Check settlement for both authorizations.” as the next step. Save. Clear the source filter to see both requests in context.
 4. Follow a citation back to the event. Reload the page and choose **Preview handoff**. The Markdown includes the original ticket, findings, questions and a UTC timeline with stable event anchors.
 5. Check the E101 and E104 references, then choose **Download Markdown** to save `CL-2048-handoff.md`. Use **Back to case** or Escape to return. With a keyboard, Tab from the close button to the Markdown, use Page Down to read, then Tab to the download button.
 
 **Follow the request.** Click the underlined `req-71a` to isolate the original API, payment and gateway events. Clear the trace and toggle **Group by source** to compare the two payment authorizations. Selected citations survive both view changes. The export always includes the entire case timeline.
 
-The sun and moon control switches between dark and light modes. The browser remembers the choice when storage is available.
+The sun and moon control switches between dark and light modes. The browser remembers the choice when storage is available. At the narrowest widths, use the back arrow to return to the inbox.
 
 The authorizations alone do not establish two settled charges. Record possible explanations as **Hypothesis**. They stay explicitly unverified in both the workspace and the export.
 
@@ -93,11 +101,13 @@ npm test
 
 For system Chromium, skip the browser install and run `CHROMIUM_PATH=/usr/bin/chromium npm test`. Playwright starts a fresh FastAPI process on loopback port 8110 with a temporary database. It opens the production UI, records findings, reloads and compares the UTF-8 bytes of the preview text with the downloaded files for demo and manual cases. A second tab changes a case between preview and download. Checks include keyboard navigation, automated accessibility scans, empty search, failed requests, 320 px width and 320 px landscape height.
 
+For the [separate visual review](docs/DESIGN.md#repeat-the-review), run `LEDGER_REVIEW=1 npm test` from `web` with the same Chromium setup. This writes real viewport screenshots to `web/test-results/` and prints frame measurements.
+
 To exercise the image after building it and installing the browser dependencies, run `tests/check-image.sh` at the repository root. Set `CHROMIUM_PATH` as above if using a system browser. The script uses a disposable volume and port 8110, runs the same browser suite, then replaces the container and compares SHA-256 hashes of demo and manual handoffs. Set `CONTAINER_ENGINE=podman` to select Podman.
 
 ## Design
 
-- React and TypeScript keep the case view and editor together. FastAPI serves the Vite build and a same-origin JSON API. Fonts and icons ship with the build.
+- React and TypeScript keep the case view and editor together. FastAPI serves the Vite build and a same-origin JSON API. Fonts and icons ship with the build, with their notices in `web/dist/licenses.md`.
 - Each preview fetches the full Markdown once with caching disabled. The browser displays the file as plain text and uses the same in-memory Blob for downloads. Failed reads offer a retry. Reopening requests a fresh export. No server-side archive of previous exports is kept.
 - At startup, ordered SQL migrations advance SQLite’s `user_version` in one transaction. A local case can start empty, with one optional investigation question. Migration 005 labels existing cases as demos. Manual events retain UTC occurrence and recording times. The intake forms use unique request IDs so a retry does not add a second case or event. An optional review links a finding to one same-case question. Its status is derived from the whole review history. A finding cites one or more events through `citations`. Composite foreign keys prevent links across cases. Findings and their citations commit together. Read transactions give the export a consistent snapshot.
 - Each open editor sends a UUID in the `Idempotency-Key` header. A receipt in `finding_requests` commits with the finding. Retrying after a lost response returns the case without duplicating a note. Reusing that key with different content returns HTTP 409. A new editor starts a new submission.

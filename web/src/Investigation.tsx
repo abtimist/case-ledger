@@ -112,7 +112,7 @@ function Editor({
             <div className="assessment">
               <strong>{lead.question}</strong>
               <label className="row">
-                Evidence
+                Assessment
                 <select
                   name="stance"
                   defaultValue="Unclear"
@@ -133,6 +133,7 @@ function Editor({
                 aria-pressed={kind === k}
                 onClick={() => setKind(k)}
               >
+                {kind === k && <Check />}
                 {k}
               </button>
             ))}
@@ -336,14 +337,14 @@ export function Investigation({
         <aside className="notes">
           <div className="row section-title">
             <h2>Investigation</h2>
+            <button
+              className="primary add"
+              onClick={() => setEditor({ lead: null })}
+            >
+              <Plus />
+              Add finding{selected.length > 0 && " (" + selected.length + ")"}
+            </button>
           </div>
-          <button
-            className="primary add"
-            onClick={() => setEditor({ lead: null })}
-          >
-            <Plus />
-            Add finding{selected.length > 0 && " (" + selected.length + ")"}
-          </button>
           {!!item.leads.length && (
             <div className="questions">
               <h3 className="row">
@@ -407,7 +408,8 @@ export function Investigation({
               <SquarePen size={23} />
               <strong>No findings yet</strong>
               <p>
-                Cite evidence and save a finding to unlock the Markdown handoff.
+                Check an event to cite it. Save a finding to preview the
+                Markdown handoff.
               </p>
             </div>
           ) : (
@@ -431,10 +433,13 @@ export function Investigation({
                 {f.next_step && (
                   <div className="step row">
                     <ArrowRight />
-                    {f.next_step}
+                    <span>
+                      <strong>Next step</strong> · {f.next_step}
+                    </span>
                   </div>
                 )}
                 <div className="row refs">
+                  <span>Cites</span>
                   {f.event_ids.map((id) => (
                     <button
                       key={id}

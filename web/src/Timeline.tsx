@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -115,6 +115,7 @@ export function Timeline({
   onCorrect?: (event: Evidence) => void;
 }) {
   const [grouped, setGrouped] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const { trace, source } = filter;
   const traces = new Map<string, Evidence[]>();
   for (const event of all) {
@@ -133,14 +134,13 @@ export function Timeline({
 
   function follow(trace: string) {
     setFilter({ source: "", trace });
-    requestAnimationFrame(() =>
-      document.getElementById("evidence-title")?.focus(),
-    );
+    // The heading persists across filters. A deferred focus could steal the next keystroke.
+    heading.current?.focus();
   }
   return (
     <section className="timeline">
       <div className="row section-title">
-        <h2 id="evidence-title" tabIndex={-1}>
+        <h2 ref={heading} id="evidence-title" tabIndex={-1}>
           Evidence
         </h2>
         <span className="count">{events.length}</span>
@@ -166,14 +166,16 @@ export function Timeline({
           aria-pressed={grouped}
           onClick={() => setGrouped(!grouped)}
         >
-          <Group />
+          {grouped ? <Check /> : <Group />}
           <span>Group by source</span>
         </button>
       </div>
       {trace && (
         <div className="row related">
-          <Link2 size={15} />
-          <code>{trace}</code>
+          <span className="trace-label row">
+            <Link2 size={15} />
+            <code>{trace}</code>
+          </span>
           <span>
             {related.length === 1 ? "1 event" : related.length + " linked"}
           </span>
@@ -185,8 +187,11 @@ export function Timeline({
       )}
       {!events.length && <p className="empty">No evidence found.</p>}
       {[...groups].map(([label, rows]) => (
-        <div key={label}>
-          <div className="date row">{label}</div>
+        <div className="day" key={label}>
+          <div className="date row">
+            <span>{label}</span>
+            <span>Cite</span>
+          </div>
           <ol aria-label={label}>
             {rows.map((e) => {
               const Icon = icons[e.source];
@@ -203,19 +208,19 @@ export function Timeline({
                   }
                   onBlur={clearHighlight}
                 >
+                  <div className="event-meta">
+                    {!e.corrections.length && (
+                      <time dateTime={e.occurred_at}>
+                        {e.occurred_at.slice(11, 19)}
+                      </time>
+                    )}
+                    <code>{e.id}</code>
+                  </div>
                   <span className="node">
                     <Icon size={16} />
                   </span>
+                  <b className="source">{e.source}</b>
                   <div className="event-body">
-                    <div className="row event-meta">
-                      <b>{e.source}</b>
-                      {!e.corrections.length && (
-                        <time dateTime={e.occurred_at}>
-                          {e.occurred_at.slice(11, 19)}
-                        </time>
-                      )}
-                      <code>{e.id}</code>
-                    </div>
                     <Corrections event={e} />
                     <h3>{e.title}</h3>
                     <p>{e.detail}</p>
