@@ -45,6 +45,10 @@ export function CheckEvent({
     <label className="check">
       <input
         aria-label={"Cite " + event.id}
+        aria-description={
+          event.corrections[0] &&
+          "Latest correction: " + event.corrections[0].note
+        }
         type="checkbox"
         checked={selected.includes(event.id)}
         onChange={() => onToggle(event.id)}
@@ -58,6 +62,39 @@ export function CheckEvent({
 
 type Filter = { source: string; trace: string };
 
+function Corrections({ event }: { event: Evidence }) {
+  const [latest, ...previous] = event.corrections;
+  if (!latest) return null;
+  function entry(note: typeof latest) {
+    return (
+      <div key={note.id}>
+        <time dateTime={note.recorded_at}>
+          {note.recorded_at.slice(0, 19).replace("T", " ")} UTC
+        </time>
+        <p>{note.note}</p>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="corrections">
+        <strong>Latest correction</strong>
+        {entry(latest)}
+        {previous.length > 0 && (
+          <details>
+            <summary>Earlier corrections ({previous.length})</summary>
+            {previous.map(entry)}
+          </details>
+        )}
+      </div>
+      <span className="original-label">Original entry</span>
+      <time dateTime={event.occurred_at}>
+        {event.occurred_at.slice(11, 19)} UTC
+      </time>
+    </>
+  );
+}
+
 export function Timeline({
   all,
   filter,
@@ -66,6 +103,7 @@ export function Timeline({
   onToggle,
   highlight,
   clearHighlight,
+  onCorrect,
 }: {
   all: Evidence[];
   filter: Filter;
@@ -74,6 +112,7 @@ export function Timeline({
   onToggle: (id: string) => void;
   highlight: string;
   clearHighlight: () => void;
+  onCorrect?: (event: Evidence) => void;
 }) {
   const [grouped, setGrouped] = useState(false);
   const { trace, source } = filter;
@@ -168,11 +207,14 @@ export function Timeline({
                   <div className="event-body">
                     <div className="row event-meta">
                       <b>{e.source}</b>
-                      <time dateTime={e.occurred_at}>
-                        {e.occurred_at.slice(11, 19)}
-                      </time>
+                      {!e.corrections.length && (
+                        <time dateTime={e.occurred_at}>
+                          {e.occurred_at.slice(11, 19)}
+                        </time>
+                      )}
                       <code>{e.id}</code>
                     </div>
+                    <Corrections event={e} />
                     <h3>{e.title}</h3>
                     <p>{e.detail}</p>
                     {e.trace &&
@@ -192,6 +234,15 @@ export function Timeline({
                           {e.trace}
                         </code>
                       ))}
+                    {onCorrect && (
+                      <button
+                        className="correct-action"
+                        aria-label={"Add correction to " + e.id}
+                        onClick={() => onCorrect(e)}
+                      >
+                        Add correction
+                      </button>
+                    )}
                   </div>
                   <CheckEvent
                     event={e}

@@ -14,12 +14,14 @@ export interface Evidence {
   occurred_at: string;
   source: "API" | "Ticket" | "Gateway" | "Worker" | "Payments" | "Log" | "Note";
   detail: string;
+  corrections: { id: number; recorded_at: string; note: string }[];
 }
 export type Stance = "Leans yes" | "Leans no" | "Unclear";
 export interface Lead {
   id: number;
   question: string;
   status: "Open" | "Mixed evidence" | Stance;
+  corrected_event_ids: string[];
 }
 export interface Finding {
   review: { lead_id: number; stance: Stance } | null;

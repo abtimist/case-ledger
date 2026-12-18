@@ -1,10 +1,13 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
-import { endpoint, type Case } from "./data";
+import { endpoint, type Case, type Evidence } from "./data";
 
 type Props = { close: () => void } & (
   | { kind: "case"; created: (item: Case) => void }
-  | { kind: "event"; caseId: string; created: (item: Case, id: string) => void }
+  | (({ kind: "event" } | { kind: "correction"; event: Evidence }) & {
+      caseId: string;
+      created: (item: Case, id: string) => void;
+    })
 );
 
 function CaseFields() {
@@ -119,17 +122,71 @@ function EvidenceFields() {
   );
 }
 
+function CorrectionFields({ event }: { event: Evidence }) {
+  return (
+    <>
+      <div className="original">
+        <strong>{event.title}</strong>
+        <p>
+          {event.source} ·{" "}
+          {event.occurred_at.replace("T", " ").replace("Z", " UTC")}
+        </p>
+        <details>
+          <summary>Original evidence</summary>
+          <p>{event.detail}</p>
+          {event.trace && <code>{event.trace}</code>}
+        </details>
+        {event.corrections.length > 0 && (
+          <p>
+            <strong>Latest correction</strong>
+            {" · "}
+            {event.corrections[0].note}
+          </p>
+        )}
+      </div>
+      <label>
+        Correction note
+        <textarea
+          name="note"
+          required
+          maxLength={600}
+          rows={4}
+          aria-describedby="correction-hint"
+          placeholder="What was wrong, what is correct and why?"
+        />
+      </label>
+      <p id="correction-hint">
+        Up to 600 characters. The newest note appears first. Original evidence,
+        timeline order and findings stay unchanged.
+      </p>
+    </>
+  );
+}
+
 export function Intake(props: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const retryFocus = useRef<HTMLElement | null>(null);
   const [requestKey] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
-    dialog.querySelector("input")?.focus();
+    dialog.querySelector<HTMLElement>("input, textarea")?.focus();
     return () => dialog.close();
   }, []);
+  useLayoutEffect(() => {
+    // A failed request disables the fieldset until the next render.
+    const field = retryFocus.current;
+    if (busy || !field) return;
+    retryFocus.current = null;
+    field.focus();
+    if (
+      field instanceof HTMLInputElement ||
+      field instanceof HTMLTextAreaElement
+    )
+      field.reportValidity();
+  }, [busy, error]);
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -154,6 +211,8 @@ export function Intake(props: Props) {
     if (props.kind === "event") {
       const time = values.occurred_at;
       values.occurred_at = time.length === 16 ? time + ":00Z" : time + "Z";
+    } else if (props.kind === "correction") {
+      values.event_id = props.event.id;
     }
     setBusy(true);
     setError("");
@@ -161,7 +220,8 @@ export function Intake(props: Props) {
       const url =
         props.kind === "case"
           ? "/api/cases"
-          : endpoint(props.caseId) + "/events";
+          : endpoint(props.caseId) +
+            (props.kind === "event" ? "/events" : "/corrections");
       const response = await fetch(url, {
         method: "POST",
         headers: {
@@ -180,7 +240,7 @@ export function Intake(props: Props) {
           field instanceof HTMLTextAreaElement
         ) {
           field.setCustomValidity(issue.msg);
-          requestAnimationFrame(() => field.reportValidity());
+          retryFocus.current = field;
         }
         return;
       }
@@ -196,6 +256,7 @@ export function Intake(props: Props) {
       else props.created(data.case, data.event_id);
     } catch {
       setError("Couldn’t verify the save. Retry without changing the entry.");
+      retryFocus.current = form.querySelector("button.primary");
     } finally {
       setBusy(false);
     }
@@ -224,7 +285,9 @@ export function Intake(props: Props) {
           <h2 id="intake-title">
             {props.kind === "case"
               ? "New case"
-              : "Add evidence · " + props.caseId}
+              : props.kind === "event"
+                ? "Add evidence · " + props.caseId
+                : "Add correction · " + props.event.id}
           </h2>
           <button
             type="button"
@@ -241,7 +304,13 @@ export function Intake(props: Props) {
             Saved on this server. Use synthetic text only. Exclude customer data
             and secrets.
           </p>
-          {props.kind === "case" ? <CaseFields /> : <EvidenceFields />}
+          {props.kind === "case" ? (
+            <CaseFields />
+          ) : props.kind === "event" ? (
+            <EvidenceFields />
+          ) : (
+            <CorrectionFields event={props.event} />
+          )}
         </fieldset>
         <footer>
           {error && <p role="alert">{error}</p>}
@@ -251,7 +320,9 @@ export function Intake(props: Props) {
                 ? "Saving…"
                 : props.kind === "case"
                   ? "Create case"
-                  : "Save evidence"}
+                  : props.kind === "event"
+                    ? "Save evidence"
+                    : "Save correction"}
             </button>
             <button
               className="icon"

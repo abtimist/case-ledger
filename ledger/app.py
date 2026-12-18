@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .db import connection, migrate
 from .handoff import render
-from .intake import NewCase, NewEvidence, PlainInput, accept
+from .intake import NewCase, NewCorrection, NewEvidence, PlainInput, accept
 
 
 class Review(BaseModel):
@@ -57,6 +57,14 @@ def snapshot(db: sqlite3.Connection, case_id: str) -> dict:
         return [dict(row) for row in db.execute(query, (case_id,))]
 
     events = collect("SELECT * FROM events WHERE case_id = ? ORDER BY occurred_at, id")
+    # Sequence IDs retain append order even when timestamps coincide.
+    corrections = {event["id"]: [] for event in events}
+    for note in collect(
+        "SELECT id, event_id, note, recorded_at FROM corrections WHERE case_id=? ORDER BY id DESC"
+    ):
+        corrections[note["event_id"]].append(note)
+    for event in events:
+        event["corrections"] = corrections[event["id"]]
     leads = collect("SELECT * FROM leads WHERE case_id = ? ORDER BY id")
     findings = collect("SELECT * FROM findings WHERE case_id = ? ORDER BY id DESC")
     refs = {f["id"]: [] for f in findings}
@@ -66,13 +74,18 @@ def snapshot(db: sqlite3.Connection, case_id: str) -> dict:
         refs[citation["finding_id"]].append(citation["event_id"])
     reviews = {}
     stances = {lead["id"]: set() for lead in leads}
+    corrected = {lead["id"]: set() for lead in leads}
     for review in collect(
         "SELECT finding_id, lead_id, stance FROM reviews WHERE case_id = ?"
     ):
         reviews[review["finding_id"]] = review
         stances[review["lead_id"]].add(review["stance"])
+        corrected[review["lead_id"]].update(
+            ref for ref in refs[review["finding_id"]] if corrections[ref]
+        )
     for lead in leads:
         lead["status"] = summarize(stances[lead["id"]])
+        lead["corrected_event_ids"] = sorted(corrected[lead["id"]])
     for f in findings:
         f["review"] = reviews.get(f["id"])
         f["event_ids"] = refs[f["id"]]
@@ -113,6 +126,19 @@ def create_app(path: Path) -> FastAPI:
     def append_event(
         case_id: str,
         data: NewEvidence,
+        response: Response,
+        idempotency_key: Annotated[UUID, Header()],
+    ):
+        with connection(path, write=True) as db:
+            _, event_id, created = accept(db, idempotency_key, data, case_id)
+            if not created:
+                response.status_code = 200
+            return {"case": snapshot(db, case_id), "event_id": event_id}
+
+    @app.post("/api/cases/{case_id}/corrections", status_code=201)
+    def append_correction(
+        case_id: str,
+        data: NewCorrection,
         response: Response,
         idempotency_key: Annotated[UUID, Header()],
     ):

@@ -10,7 +10,13 @@ import {
   SquarePen,
   X,
 } from "lucide-react";
-import { endpoint, type Case, type Finding, type Lead } from "./data";
+import {
+  endpoint,
+  type Case,
+  type Evidence,
+  type Finding,
+  type Lead,
+} from "./data";
 
 import { Intake } from "./Intake";
 import { Timeline, CheckEvent } from "./Timeline";
@@ -159,7 +165,14 @@ function Editor({
             <div key={e.id} className="option row">
               <CheckEvent event={e} selected={selected} onToggle={onToggle} />
               <code>{e.id}</code>
-              {e.title}
+              <span>
+                {e.title}
+                {e.corrections.length > 0 && (
+                  <span className="citation-note">
+                    Latest correction · {e.corrections[0].note}
+                  </span>
+                )}
+              </span>
             </div>
           ))}
         </fieldset>
@@ -182,6 +195,10 @@ function Editor({
 
 export function Investigation({ item, onChange }: Props) {
   const [adding, setAdding] = useState(false);
+  const [correcting, setCorrecting] = useState<Evidence>();
+  const correctedIds = new Set(
+    item.events.filter((e) => e.corrections.length).map((e) => e.id),
+  );
   const [lastFinding, setLastFinding] = useState<number>();
   const [savedEvent, setSavedEvent] = useState("");
   const [filter, setFilter] = useState({ source: "", trace: "" });
@@ -189,19 +206,32 @@ export function Investigation({ item, onChange }: Props) {
   const [editor, setEditor] = useState<{ lead: Lead | null } | null>(null);
   const [highlight, setHighlight] = useState("");
 
+  // Wait for the dialog to close and any filtered-out evidence to be rendered.
+  useLayoutEffect(() => {
+    if (!highlight) return;
+    const el = document.getElementById(highlight);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({
+      block: el.querySelector(".corrections") ? "start" : "center",
+    });
+  }, [highlight, item.events]);
+  useLayoutEffect(() => {
+    if (lastFinding) document.getElementById("findings")?.focus();
+  }, [lastFinding]);
+
   function toggle(id: string) {
     setSelected((ids) =>
       ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id],
     );
   }
-  function locate(id: string) {
-    setFilter({ source: "", trace: "" });
+  function locate(id: string, keepFilter = false) {
+    if (!keepFilter) setFilter({ source: "", trace: "" });
     setHighlight(id);
-    requestAnimationFrame(() => {
-      const el = document.getElementById(id);
-      el?.focus({ preventScroll: true });
-      el?.scrollIntoView({ block: "center" });
-    });
+  }
+  function startCorrection(event: Evidence) {
+    // Let the status region announce a second save against the same ID.
+    setSavedEvent("");
+    setCorrecting(event);
   }
   function saved(next: Case) {
     onChange(next);
@@ -209,7 +239,7 @@ export function Investigation({ item, onChange }: Props) {
     setSelected([]);
     setLastFinding(next.findings[0].id);
     setSavedEvent("");
-    requestAnimationFrame(() => document.getElementById("findings")?.focus());
+    setHighlight("");
   }
   const intake = adding && (
     <Intake
@@ -219,7 +249,7 @@ export function Investigation({ item, onChange }: Props) {
       created={(next, id) => {
         setAdding(false);
         onChange(next);
-        setSavedEvent(id);
+        setSavedEvent(id + " saved");
         setLastFinding(undefined);
         locate(id);
       }}
@@ -253,8 +283,23 @@ export function Investigation({ item, onChange }: Props) {
             <Plus />
             Add evidence
           </button>
-          <span role="status">{savedEvent && savedEvent + " saved"}</span>
+          <span role="status">{savedEvent}</span>
           {intake}
+          {correcting && (
+            <Intake
+              kind="correction"
+              caseId={item.id}
+              event={correcting}
+              close={() => setCorrecting(undefined)}
+              created={(next, id) => {
+                setCorrecting(undefined);
+                onChange(next);
+                setLastFinding(undefined);
+                setSavedEvent("Correction saved for " + id);
+                locate(id, true);
+              }}
+            />
+          )}
         </div>
       )}
       <div className="investigation">
@@ -278,6 +323,7 @@ export function Investigation({ item, onChange }: Props) {
           onToggle={toggle}
           highlight={highlight}
           clearHighlight={() => setHighlight("")}
+          onCorrect={item.origin === "local" ? startCorrection : undefined}
         />
         <aside className="notes">
           <div className="row section-title">
@@ -302,7 +348,16 @@ export function Investigation({ item, onChange }: Props) {
                     <button
                       onClick={() => setEditor({ lead: l })}
                       className="row"
-                      aria-label={"Assess " + l.question + " " + l.status}
+                      aria-label={
+                        "Assess " +
+                        l.question +
+                        " " +
+                        l.status +
+                        (l.corrected_event_ids.length
+                          ? " · Review corrected evidence · " +
+                            l.corrected_event_ids.join(", ")
+                          : "")
+                      }
                     >
                       <span>
                         {l.question}
@@ -312,6 +367,12 @@ export function Investigation({ item, onChange }: Props) {
                           }
                         >
                           {l.status}
+                          {l.corrected_event_ids.length > 0 && (
+                            <span className="citation-note">
+                              Review corrected evidence ·{" "}
+                              {l.corrected_event_ids.join(", ")}
+                            </span>
+                          )}
                         </small>
                       </span>
                       <ChevronRight />
@@ -370,10 +431,17 @@ export function Investigation({ item, onChange }: Props) {
                     <button
                       key={id}
                       onClick={() => locate(id)}
-                      aria-label={"Show " + id}
+                      aria-label={
+                        "Show " +
+                        id +
+                        (correctedIds.has(id) ? " · See correction" : "")
+                      }
                     >
                       <Link2 />
                       {id}
+                      {correctedIds.has(id) && (
+                        <span className="citation-note">· See correction</span>
+                      )}
                     </button>
                   ))}
                 </div>

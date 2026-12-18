@@ -43,12 +43,20 @@ def read(path=""):
     with urlopen("http://127.0.0.1:8000/api/cases" + path, timeout=3) as response:
         return response.read()
 
-local = [c["id"] for c in json.loads(read()) if c["origin"] == "local"]
+local = {c["id"]: c["title"] for c in json.loads(read()) if c["origin"] == "local"}
 assert local, "No manual investigations from the browser suite"
+assert "Shipment missed pickup" in local.values(), "Missing correction cases"
 for case_id in ["CL-2048", *sorted(local)]:
     content = read(f"/{case_id}/handoff.md")
     if case_id in local:
-        assert b"Entered manually" in content and b"Request entered the queue." in content
+        assert b"Entered manually" in content
+        if local[case_id] == "Shipment missed pickup":
+            assert b"09:14 UTC" in content and b"09:41 UTC" in content
+            assert b"**Latest correction**" in content
+            assert content.count(b"**Earlier correction**") == 1
+            assert b"**(see correction)**" in content
+        else:
+            assert b"Request entered the queue." in content
     else:
         assert b"[E104](#e104)" in content
     print(case_id, hashlib.sha256(content).hexdigest())

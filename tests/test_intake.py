@@ -1,10 +1,14 @@
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 
 from ledger.app import create_app
+from ledger.db import connection
+from ledger.intake import NewCase, NewEvidence, accept
 
 INBOX = "/api/cases"
 CASE = {
@@ -126,3 +130,152 @@ def test_concurrent_create_and_retry(client):
     assert post(client, EVENT, url, key).json() == event.json()
     assert post(client, EVENT, INBOX + "/CL-2048/events").status_code == 409
     assert post(client, EVENT, INBOX + "/CL-9999/events").status_code == 404
+
+
+def test_upgrade_existing_local_citation_and_preserve_original_on_restart(tmp_path):
+    path = tmp_path / "prior.sqlite"
+    migrations = Path(__file__).parents[1] / "ledger" / "migrations"
+    with sqlite3.connect(path) as db:
+        for script in sorted(migrations.glob("*.sql"))[:5]:
+            db.executescript(script.read_text())
+        db.execute("PRAGMA user_version=5")
+    db.close()
+    with connection(path, write=True) as db:
+        case_id, _, _ = accept(db, uuid4(), NewCase(**CASE))
+        _, event_id, _ = accept(db, uuid4(), NewEvidence(**EVENT), case_id)
+        finding_id = db.execute(
+            """INSERT INTO findings(case_id,kind,note,next_step)
+            VALUES (?,'Observation','Started at 11:31','')""",
+            (case_id,),
+        ).lastrowid
+        db.execute(
+            "INSERT INTO citations VALUES (?,?,?)", (case_id, finding_id, event_id)
+        )
+    url = INBOX + "/" + case_id
+    payload = {
+        "event_id": event_id,
+        "note": "Worker clock was slow. Actual start 11:41 UTC.",
+    }
+    key = uuid4()
+    with TestClient(create_app(path)) as api:
+        prior = api.get(url).json()
+        assert prior["events"][0]["corrections"] == []
+        before = api.get(url + "/handoff.md").text
+        assert "correction" not in before and "Started at 11:31" in before
+        assert post(api, payload, url + "/corrections", key).status_code == 201
+        later = "Rechecked log. Actual start 11:42 UTC.\n# <source>"
+        assert (
+            post(api, payload | {"note": later}, url + "/corrections").status_code
+            == 201
+        )
+    with TestClient(create_app(path)) as api:
+        retry = post(api, payload, url + "/corrections", key)
+        assert retry.status_code == 200
+        case = api.get(url).json()
+        assert retry.json()["case"] == case
+        assert case["findings"] == prior["findings"]
+        assert case["findings"][0]["event_ids"] == [event_id]
+        (event,) = case["events"]
+        notes = event.pop("corrections")
+        assert event | {"corrections": []} == prior["events"][0]
+        assert [c["note"] for c in notes] == [later, payload["note"]]
+        assert notes[0]["id"] > notes[1]["id"]
+        md = api.get(url + "/handoff.md").text
+        assert md.count(f"### {event_id}\n") == 1
+        assert f"[{event_id}](#{event_id.lower()}) **(see correction)**" in md
+        assert "Started at 11:31" in md and EVENT["occurred_at"] in md
+        assert (
+            md.index("Latest correction")
+            < md.index("11:42 UTC")
+            < md.index("Earlier correction")
+            < md.index("11:41 UTC")
+            < md.index("Original entry")
+        )
+        assert all(n["recorded_at"] in md for n in notes)
+        assert "\n    # <source>" in md
+        assert "\n    <tag>" in md
+
+
+def test_correction_retries_are_atomic_and_scoped_to_event(client):
+    url = INBOX + "/" + post(client, CASE | {"question": "On time?"}).json()["id"]
+    first, second = [
+        post(client, EVENT, url + "/events").json()["event_id"] for _ in range(2)
+    ]
+    lead = client.get(url).json()["leads"][0]["id"]
+    assert (
+        post(
+            client,
+            {
+                "kind": "Observation",
+                "note": "Before cutoff",
+                "event_ids": [first, second],
+                "review": {"lead_id": lead, "stance": "Leans yes"},
+            },
+            url + "/findings",
+        ).status_code
+        == 201
+    )
+    target = url + "/corrections"
+    key = uuid4()
+    payload = {"event_id": first, "note": "Clock was slow."}
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        responses = list(
+            pool.map(lambda _: post(client, payload, target, key), range(3))
+        )
+    assert sorted(r.status_code for r in responses) == [200, 200, 201]
+    assert post(client, payload | {"note": "Other"}, target, key).status_code == 409
+    assert post(client, payload | {"event_id": second}, target, key).status_code == 409
+    case = client.get(url).json()
+    assert [len(e["corrections"]) for e in case["events"]] == [1, 0]
+    assert case["leads"][0]["status"] == "Leans yes"
+    assert case["leads"][0]["corrected_event_ids"] == [first]
+    md = client.get(url + "/handoff.md").text
+    assert (
+        f"**Leans yes** · Review corrected evidence [{first}](#{first.lower()})" in md
+    )
+    assert md.count("**(see correction)**") == 1
+
+
+def test_reject_foreign_event_and_fixed_demos(client, tmp_path):
+    first, second = [post(client, CASE).json()["id"] for _ in range(2)]
+    event = post(client, EVENT, f"{INBOX}/{first}/events").json()["event_id"]
+    payload = {"event_id": event, "note": "Wrong minute"}
+    key = uuid4()
+    assert (
+        post(client, payload, f"{INBOX}/{second}/corrections", key).status_code == 404
+    )
+    assert (
+        post(
+            client, payload | {"event_id": "E101"}, INBOX + "/CL-2048/corrections"
+        ).status_code
+        == 409
+    )
+    assert post(client, payload, INBOX + "/CL-9999/corrections").status_code == 404
+    assert post(client, payload, f"{INBOX}/{first}/corrections", key).status_code == 201
+    with (
+        connection(tmp_path / "intake.sqlite", write=True) as db,
+        pytest.raises(sqlite3.IntegrityError),
+    ):
+        db.execute(
+            "INSERT INTO corrections(case_id,event_id,note) VALUES (?,?,?)",
+            (second, event, "Test"),
+        )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"note": " \t "},
+        {"note": "x" * 601},
+        {"note": "bad\u202econtrol"},
+        {"event_id": "other"},
+        {"recorded_at": "override"},
+        {"detail": "replace"},
+    ],
+)
+def test_invalid_correction_is_not_saved(client, change):
+    url = INBOX + "/" + post(client, CASE).json()["id"]
+    event = post(client, EVENT, url + "/events").json()["event_id"]
+    payload = {"event_id": event, "note": "Typo"} | change
+    assert post(client, payload, url + "/corrections").status_code == 422
+    assert client.get(url).json()["events"][0]["corrections"] == []

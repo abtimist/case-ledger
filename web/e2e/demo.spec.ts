@@ -21,6 +21,7 @@ async function accessibility(page: Page) {
 
 async function openPreview(page: Page) {
   const open = page.getByRole("button", { name: "Preview handoff" });
+  await expect(open).toBeEnabled();
   await open.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Handoff preview" });
   const region = dialog.getByRole("region", { name: "Markdown snapshot" });
@@ -66,6 +67,9 @@ for (const [width, id, first, second] of [
       await noOverflow(page);
       await page.getByRole("link", { name: new RegExp(id) }).press("Enter");
       await expect(page).toHaveURL("/#" + id);
+      await expect(
+        page.getByRole("button", { name: /Add correction/ }),
+      ).toHaveCount(0);
       const preview = page.getByRole("button", { name: "Preview handoff" });
       await expect(preview).toBeDisabled();
       const filter = page.getByLabel("Filter by source");
@@ -406,7 +410,11 @@ test("Download the reviewed bytes after a second tab adds a finding", async ({
   await other.goto(page.url());
   await other.getByLabel("Cite E303").check();
   await other.getByRole("button", { name: /Add finding/ }).click();
-  const update = "Worker stopped after the configured deadline.";
+  // Repeated runs share the seeded case. Identify this tab's new finding.
+  const update =
+    "Worker stopped after the deadline on run " +
+    (test.info().repeatEachIndex + 1) +
+    ".";
   await other.getByLabel(/What did/).fill(update);
   await other.getByText("Save finding").click();
   await expect(other.getByText(update)).toBeVisible();
@@ -499,3 +507,160 @@ test("Handle a slow or failed preview and retry without offering a stale downloa
     await expect(preview).toBeFocused();
   }
 });
+
+for (const width of [320, 1440]) {
+  test(
+    "Correct cited evidence without altering a reviewed handoff at " +
+      width +
+      "px",
+    async ({ page, context }) => {
+      const viewport = { width, height: width === 320 ? 690 : 900 };
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      await page.getByRole("button", { name: "New case" }).press("Enter");
+      const form = page.getByRole("dialog");
+      await form.getByLabel("Case title").fill("Shipment missed pickup");
+      await form.getByLabel("Summary").fill("Dispatch cutoff was 09:30 UTC.");
+      const question = "Did the carrier receive the order before cutoff?";
+      await form.getByLabel(/Question to check/).fill(question);
+      await form.getByText("Create case").click();
+      await page.getByText("Add evidence").click();
+      await form.getByLabel("Event title").fill("Carrier accepted the order");
+      await form.getByLabel("Event time (UTC)").fill("2026-05-12T09:14:00");
+      const original = "Order 27 · carrier receipt at 09:14 UTC.";
+      await form.getByLabel("Evidence text").fill(original);
+      await form.getByText("Save evidence").click();
+      const event = page.locator(".event");
+      await expect(event).toContainText(original);
+      const id = (await event.getAttribute("id"))!;
+      const link = "[" + id + "](#" + id.toLowerCase() + ")";
+      await page.getByLabel("Cite " + id).press("Space");
+      await page
+        .getByRole("button", { name: /Assess Did the carrier/ })
+        .press("Enter");
+      await form.getByLabel("Assessment").selectOption("Leans yes");
+      const finding = "The carrier received the order before cutoff.";
+      await form.getByLabel(/What did/).fill(finding);
+      await form.getByText("Save finding").click();
+      await expect(page.getByText("Finding saved")).toBeInViewport();
+      const reviewed = await openPreview(page);
+      expect(reviewed).toContain(link);
+      expect(reviewed).not.toContain("Latest correction");
+
+      const other = await context.newPage();
+      await other.setViewportSize(viewport);
+      await other.goto(page.url());
+      if (width === 320)
+        await other.getByLabel("Switch to light mode").press("Enter");
+      const filter = other.getByLabel("Filter by source");
+      await filter.selectOption("Log");
+      const add = other.getByRole("button", {
+        name: "Add correction to " + id,
+      });
+      await add.press("Enter");
+      const editor = other.getByRole("dialog");
+      const field = editor.getByLabel("Correction note");
+      await expect(field).toBeFocused();
+      await other.keyboard.press("Shift+Tab");
+      await expect(
+        editor.getByText("Original evidence", { exact: true }),
+      ).toBeFocused();
+      await other.keyboard.press("Enter");
+      await expect(editor.getByText(original)).toBeVisible();
+      await other.keyboard.press("Escape");
+      await expect(add).toBeFocused();
+      await add.press("Enter");
+      await expect(field).toBeFocused();
+      await accessibility(other);
+      expect(await editor.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
+        true,
+      );
+      const save = editor.getByRole("button", { name: "Save correction" });
+      await field.fill("   ");
+      await save.press("Enter");
+      await expect(field).toBeFocused();
+      const correction =
+        "Carrier receipt shows 09:41 UTC, after cutoff. I transposed the minutes.\n<receipt>";
+      await field.fill(correction);
+      await other.route(
+        "**/corrections",
+        async (route) => {
+          const saved = await route.fetch();
+          expect(saved.status()).toBe(201);
+          await route.abort();
+        },
+        { times: 1 },
+      );
+      await other.keyboard.press("Tab");
+      await expect(save).toBeFocused();
+      await other.keyboard.press("Enter");
+      await expect(editor.getByRole("alert")).toContainText("Retry");
+      await expect(field).toHaveValue(correction);
+      await expect(save).toBeFocused();
+      await other.keyboard.press("Enter");
+      await expect(
+        other.locator(".event-tools").getByRole("status"),
+      ).toContainText("Correction saved for " + id);
+      await expect(filter).toHaveValue("Log");
+      const source = other.locator("#" + id);
+      await expect(source).toBeFocused();
+      await expect(source.getByText("Latest correction")).toBeInViewport();
+      await expect(source).toContainText(correction);
+      await expect(source).toContainText(original);
+      await expect(source.locator("receipt, details")).toHaveCount(0);
+      await expect(other.getByRole("article")).toContainText(finding);
+      await expect(
+        other.getByRole("button", { name: /Assess Did the carrier/ }),
+      ).toContainText("Review corrected evidence");
+      const citation = other.getByRole("button", {
+        name: "Show " + id + " · See correction",
+      });
+      await citation.press("Enter");
+      await expect(source).toBeFocused();
+      await expect(source.getByText("Latest correction")).toBeInViewport();
+      await noOverflow(other);
+      await accessibility(other);
+
+      await page.bringToFront();
+      expect(await exactDownload(page, reviewed)).not.toContain("09:41 UTC");
+      await page.keyboard.press("Escape");
+      const updated = await exactDownload(page, await openPreview(page));
+      expect(updated).toContain(link + " **(see correction)**");
+      expect(updated).toContain(
+        question + " **Leans yes** · Review corrected evidence " + link,
+      );
+      expect(updated).toContain("    <receipt>");
+      expect(updated).toContain("    " + original);
+      expect(updated).toContain(finding);
+      expect(updated).toContain("09:41 UTC");
+      expect(updated).not.toContain("Earlier correction");
+      await other.bringToFront();
+      await expect(source).toContainText(correction);
+      await other.getByRole("button", { name: /Add finding/ }).press("Enter");
+      await expect(editor).toContainText(correction);
+      await other.keyboard.press("Escape");
+      await add.press("Enter");
+      await expect(editor).toContainText(correction);
+      await expect(other.locator('.event-tools [role="status"]')).toBeEmpty();
+      const newer = "Confirmed 09:41 UTC with dispatch log. " + "Z".repeat(150);
+      await field.fill(newer);
+      await save.press("Enter");
+      await expect(
+        other.locator(".event-tools").getByRole("status"),
+      ).toHaveText("Correction saved for " + id);
+      await other.reload();
+      await expect(source.getByText(newer)).toBeVisible();
+      await expect(source.getByText(correction)).toBeHidden();
+      await source.getByText("Earlier corrections (1)").press("Enter");
+      await expect(source.getByText(correction)).toBeVisible();
+      await noOverflow(other);
+      const final = await exactDownload(other, await openPreview(other));
+      expect(final.indexOf(newer)).toBeLessThan(
+        final.indexOf("Earlier correction"),
+      );
+      expect(final).toContain(newer);
+      expect(final).toContain("I transposed the minutes.");
+      await other.close();
+    },
+  );
+}

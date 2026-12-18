@@ -1079,7 +1079,7 @@ nav section + section {
 .notes > .add + #findings {
   margin-top: 24px;
 }
-.timeline .Log .event-body p {
+.timeline .Log .event-body > p {
   font: 13px/1.55 var(--mono);
 }
 .event-body .trace {
@@ -1161,4 +1161,75 @@ nav section + section {
   .preview pre {
     padding-block: 10px;
   }
+}
+.correct-action {
+  display: block;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 4px;
+  min-height: 30px;
+  padding: 3px 0;
+  color: var(--sub);
+  font-size: 12px;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.corrections {
+  margin-block: 10px;
+  padding-left: 12px;
+  border-left: 2px solid var(--orange);
+}
+.corrections strong,
+.citation-note {
+  display: block;
+  color: var(--orange);
+  font:
+    550 13px/1.5 "Inter Variable",
+    system-ui,
+    sans-serif;
+}
+.corrections time,
+.original-label,
+.original-label + time {
+  color: var(--muted);
+  font-size: 12px;
+}
+.original-label {
+  margin-right: 8px;
+}
+.corrections p {
+  margin-top: 4px;
+  color: var(--text);
+}
+.corrections summary,
+.original summary {
+  min-height: 28px;
+  padding-block: 5px;
+  font-size: 13px;
+  color: var(--sub);
+  cursor: pointer;
+}
+.corrections details > div + div {
+  margin-top: 10px;
+}
+.original {
+  border-block: 1px solid var(--line);
+  margin-top: 12px;
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+}
+.original p,
+.option .citation-note {
+  white-space: pre-wrap;
+}
+.original details + p {
+  margin-top: 6px;
+}
+.option .citation-note {
+  font-weight: 450;
+}
+.questions .citation-note,
+.refs .citation-note {
+  font-size: 12px;
 }

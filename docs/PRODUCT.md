@@ -8,8 +8,8 @@
 | --- | --- | --- | --- |
 | 1 | No entry point for a new investigation. Only five preselected cases could reach export. | Allow a local case and manual evidence. Keep demo events fixed. | Done. Create, cite, reload and export on narrow and wide Chromium. |
 | 2 | A save moved the phone viewport away from the export button. The only way to inspect the handoff was to download it. | Confirm the save and keep preview in reach. Download the same snapshot the engineer checked. | Done. Verified keyboard return, concurrent changes, failed reads and byte equality. |
-| 3 | An incorrect manual entry persists. Overwriting cited text could change what a prior finding means. | Evaluate an append-only correction linked to the original. Preserve both records in old and new handoffs. | Test with a mistaken timestamp and a cited event before expanding scope. |
-| 4 | Search already covers title, service, priority and ID. Source filtering and trace links already exist. | Defer extra filters until a larger synthetic queue demonstrates a retrieval failure. | Use a known-item task before adding controls. |
+| 3 | A separate correction could disappear under a source filter. The handoff gave no warning beside the citation. | Append a dated note to the manual event. Flag affected citations and assessments while retaining the original. | Done. Checked a transposed time, concurrent preview, retry, migration and restart. |
+| 4 | A service name identified one of 20 same-title tickets. A trace alone found no cases. | Keep service search. Test how engineers find a trace before adding a search mode. | Synthetic baseline recorded below. Human feedback pending. |
 
 ## Baseline lab run
 
@@ -50,10 +50,55 @@ Keyboard checks cover opening, scrolling the preview with Page Down, reaching th
 | GOV.UK [colour](https://design-system.service.gov.uk/styles/colour/), [type scale](https://design-system.service.gov.uk/styles/type-scale/), [layout](https://design-system.service.gov.uk/styles/layout/) and [buttons](https://design-system.service.gov.uk/components/button/) | Use one primary action per stage. Pair priority colours with P1–P3 labels. Keep incident titles larger than section headings, with timestamps, traces and raw logs in monospace. Cap narrative line lengths at 72ch. |
 | GOV.UK [focus](https://design-system.service.gov.uk/get-started/focus-states/) and [errors](https://design-system.service.gov.uk/components/error-message/), W3C [contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) | Preserve keyboard outlines in both themes. Target invalid fields and keep the draft. Check ordinary text against 4.5 to 1 and reflow at 320 CSS pixels. Respect reduced motion. |
 
+## Correcting cited evidence
+
+In a clean Chromium run on 17 December 2026, a synthetic shipment had a 09:30 UTC dispatch cutoff. Enter a Log event at 09:14 UTC, cite it in a finding and assess receipt before cutoff as **Leans yes**. Then read the synthetic receipt again. The time was 09:41 UTC. This reverses the interpretation of the event.
+
+At `b75b60b`, the only action on that event was **Cite E505**. It was possible to create a second event titled “Correction to E505” with source **Note**. Filtering to **Log** hid it. The downloaded file still included the note under E506, but following the finding’s E505 link showed only the original evidence. A reader had to notice and reconcile the separate entry.
+
+| Chromium lab check | Separate note on the baseline | Linked correction |
+| --- | --- | --- |
+| 390 × 844, full page | [Phone before](audit/correction-before-390.png) | [Phone after](audit/correction-after-390.png) |
+| 1440 × 900 | [Desktop before](audit/correction-before-1440.png) | [Desktop after](audit/correction-after-1440.png) |
+| Exact downloaded example | [Before](audit/correction-before.md) | [After](audit/correction-after.md) |
+
+**Decision.** Keep the original event and give it an **Add correction** action. As long as the event is visible, its newest note stays visible too. Earlier corrections expand in place. The Markdown lists every note newest first under the same event heading. The event keeps its original time, trace and source, so a correction does not reorder the timeline or reclassify an event. A finding can cite that same ID again. A correction flag means context is available, including on later findings. The engineer decides whether to add a revised assessment. No finding is withdrawn automatically.
+
+**Sources.** [Zendesk ticket comments](https://support.zendesk.com/hc/en-us/articles/4408828489370-Adding-comments-to-tickets) distinguish internal notes from public replies and retain ticket comments. The separate-note experiment showed why a ticket-wide note alone was inadequate here. [GitHub comment history](https://docs.github.com/en/communities/moderating-comments-and-conversations/tracking-changes-in-a-comment) gives readers an edit indicator and access to prior versions. Case Ledger puts an explicit link on the citation and shows the latest correction immediately, preserving earlier entries without introducing editing or redaction. [Nielsen’s recognition and error recovery heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) motivated showing the original in the form and the latest correction in the finding editor. [GOV.UK error guidance](https://design-system.service.gov.uk/components/error-message/) informed keeping the draft on failure and making retry possible with the keyboard.
+
+The [W3C guidance on status messages](https://www.w3.org/WAI/WCAG21/Understanding/status-messages) informed the save announcement. The existing `role="status"` region names the saved event and clears when another correction starts so even a repeated save for the same ID changes the region. The focus target is the event. An unverified save uses `role="alert"`, keeps the draft and returns keyboard focus to the retry action. Browser checks cover the roles, text and focus. Screen reader speech remains unverified.
+
+## Ranked product research
+
+The following reports suggest tasks to investigate. They describe other products. No Case Ledger users have participated and no outreach has taken place. [YC’s Essential Startup Advice](https://www.ycombinator.com/blog/ycs-essential-startup-advice) recommends learning from concrete customer problems and direct feedback. The priority here is to observe the existing workflow before building more controls.
+
+- A [G2 review of Zendesk by Zekeriya K., updated 7 December 2026](https://www.g2.com/products/zendesk-for-customer-service/reviews?qs=pros-and-cons), describes the value of centralized conversations, summaries and similar-ticket suggestions. The support agent also reports friction with speed at high volumes and configuring views and workflows. This is one agent’s experience. It provides no speed comparison with Case Ledger.
+- In [Sentry’s issue details discussion, 21 January 2023](https://github.com/getsentry/sentry/discussions/43531), the team shares survey responses valuing familiar organization and useful information. Other respondents found the page crowded and the breadcrumb area too short. The team reports improving breadcrumb visibility. Keep chronological evidence easy to scan and measure whether important context is discoverable.
+
+| Priority | Workflow hypothesis | Baseline and decision rule |
+| --- | --- | --- |
+| 1 · Interpret a correction | A reader who sees a correction next to the cited event can distinguish the recorded assessment from what the corrected time implies. | A separate note disappeared under the Log filter. The linked note stayed visible. Before extending this design, test whether four of five readers independently identify both times, the missed cutoff and the unchanged finding within two minutes. |
+| 2 · Locate a known trace | When a service and trace are known, the existing finding citation and trace link may be enough to recover the three relevant events. | The first matching event was 37th of 48. Test whether four of five engineers can identify exactly the three events in 60 seconds. If they struggle to reach the first match, test direct trace lookup next. |
+| 3 · Choose among similar tickets | A distinctive service name may be enough to pick the right case without extra filters. | A title search returned 20 cases and a service search returned one. Keep the current search if four of five engineers open the right case first within 30 seconds. |
+
+### Repeat the exercise without a walkthrough
+
+With the development dependencies installed and the production UI built, run `python -m tests.review` from the project root. Open [the loopback inbox](http://127.0.0.1:8131/). The script uses a temporary database. Stop it with Ctrl+C and restart for each participant. Give the engineer only the following prompt.
+
+> Depot 12 reports a missed shipment. Locate the three events for dispatch-27. A second check of the carrier receipt puts acceptance at 09:41 UTC. Dispatch closed at 09:30 UTC. Leave a Markdown handoff so the next engineer can see what was recorded, what changed and whether the shipment met cutoff.
+
+Time case selection and trace identification separately, starting the latter when the case opens. Record wrong cases, event IDs, requests for help and the downloaded file. Give a second reader only that file and ask what they would tell the next shift and which record supports it. Ask both where they hesitated and what evidence they used. Count an assisted step as incomplete. The targets above are proposed decision thresholds. No participant timings or success rates exist yet.
+
+**Automated baseline, 18 December 2026.** Fresh Chromium runs at 390 × 844 and 1440 × 900 used 25 cases, including five demos. Inbox search for `dispatch-27` returned zero results because search covers case metadata. Inside Depot 12, matching events E541, E545 and E550 were at positions 37, 41 and 46. The first trace button’s top edge was 6,321 and 6,352 CSS pixels from the top of the initial viewport respectively. The finding’s E550 citation reached the original receipt. Following its trace isolated all three events. Saving a correction retained that filter, and each exact download included all 48 events and both times. These checks establish that the route works. They cannot establish whether someone would find it unaided.
+
 ## Resume checkpoint
 
 The local intake change at `ec40759` added migration 005. It separates local and demo cases, records event time and entry time, and deduplicates retries. That checkpoint passed 41 Python tests and 9 Playwright tests.
 
 The preview checkpoint passed 41 Python tests, the production build and 11 Playwright tests in Chromium, both locally and against the Docker image. Manual cases at 320 and 1440 px covered a failed save, literal markup, Unicode, linked events, a cited finding, reload, filtering and exact download. The intake flows issued no off-origin HTTP requests. The read-only, non-root container was replaced using the same disposable volume. SHA-256 hashes of the demo and both local handoffs matched across replacement. Podman and other browser engines remain untested.
 
-Resolve the exact tip with `git ls-remote origin refs/heads/work/case-ledger` and compare to `git rev-parse HEAD` before resuming. The single-user synthetic walkthrough and manual workflow meet this checkpoint. The next design question is rank 3. Try a cited manual event with the wrong time and determine how to show a correction while retaining the original in the timeline and exported evidence. No edits or deletions are available today.
+Migration 006 adds a case-scoped correction history. Verification covers opening a version 5 database with existing citations, preserving the original through restart, rejecting cross-case links and replaying a lost response. Browser tests at 320 and 1440 px exercise the correction form, the original evidence disclosure, retry focus, filters, citation navigation, earlier notes and a second tab downloading its previous snapshot byte for byte.
+
+On 18 December 2026, `python -m pytest -q` passed 50 tests. Ruff, Prettier and `npm run build` passed. `CHROMIUM_PATH=/usr/bin/chromium npm test` passed 13 Playwright tests in the production UI. `CHROMIUM_PATH=/usr/bin/chromium tests/check-image.sh` passed the same 13 against the Docker image. After container replacement the SHA-256 hashes matched for one demo and four local handoffs, including the two with correction histories.
+
+Resolve the exact tip with `git ls-remote origin refs/heads/work/case-ledger` and compare to `git rev-parse HEAD` before resuming. The larger inbox exercise is complete in Chromium. The next open question is whether a reader can interpret the correction without help. Use the exercise above if a participant is available. Defer new retrieval controls until there is evidence of where someone gets stuck.

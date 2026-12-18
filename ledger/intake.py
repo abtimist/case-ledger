@@ -57,6 +57,11 @@ class NewEvidence(PlainInput):
         return value
 
 
+class NewCorrection(PlainInput):
+    event_id: str = Field(pattern=r"^E[0-9]+$", max_length=20)
+    note: str = Field(min_length=1, max_length=600)
+
+
 def create_case(db: sqlite3.Connection, data: NewCase) -> str:
     # The caller holds BEGIN IMMEDIATE. IDs are append-only across both origins.
     number = db.execute(
@@ -75,7 +80,7 @@ def create_case(db: sqlite3.Connection, data: NewCase) -> str:
     return case_id
 
 
-def add_event(db: sqlite3.Connection, case_id: str, data: NewEvidence) -> str:
+def require_local_case(db: sqlite3.Connection, case_id: str) -> None:
     case = db.execute("SELECT origin FROM cases WHERE id=?", (case_id,)).fetchone()
     if not case:
         raise HTTPException(404, "Case not found")
@@ -83,6 +88,9 @@ def add_event(db: sqlite3.Connection, case_id: str, data: NewEvidence) -> str:
         raise HTTPException(
             409, "Demo evidence is fixed. Create a local case to add evidence."
         )
+
+
+def add_event(db: sqlite3.Connection, case_id: str, data: NewEvidence) -> str:
     number = db.execute(
         "SELECT max(CAST(substr(id, 2) AS INTEGER)) + 1 FROM events"
     ).fetchone()[0]
@@ -103,8 +111,23 @@ def add_event(db: sqlite3.Connection, case_id: str, data: NewEvidence) -> str:
     return event_id
 
 
+def add_correction(db: sqlite3.Connection, case_id: str, data: NewCorrection) -> str:
+    if not db.execute(
+        "SELECT 1 FROM events WHERE case_id=? AND id=?", (case_id, data.event_id)
+    ).fetchone():
+        raise HTTPException(404, "Evidence not found in this case")
+    db.execute(
+        "INSERT INTO corrections(case_id, event_id, note) VALUES (?,?,?)",
+        (case_id, data.event_id, data.note),
+    )
+    return data.event_id
+
+
 def accept(
-    db: sqlite3.Connection, key: UUID, data: NewCase | NewEvidence, case_id: str = ""
+    db: sqlite3.Connection,
+    key: UUID,
+    data: NewCase | NewEvidence | NewCorrection,
+    case_id: str = "",
 ) -> tuple[str, str | None, bool]:
     """Return the original IDs on retry, even if other work has since arrived."""
     fingerprint = hashlib.sha256(
@@ -123,7 +146,11 @@ def accept(
         case_id = create_case(db, data)
         event_id = None
     else:
-        event_id = add_event(db, case_id, data)
+        require_local_case(db, case_id)
+        if isinstance(data, NewCorrection):
+            event_id = add_correction(db, case_id, data)
+        else:
+            event_id = add_event(db, case_id, data)
     db.execute(
         "INSERT INTO intake_requests(request_key,fingerprint,case_id,event_id) VALUES (?,?,?,?)",
         (str(key), fingerprint, case_id, event_id),

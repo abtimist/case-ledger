@@ -8,6 +8,15 @@ def plain(text: str) -> str:
     return re.sub(r"([\\`*_{}\[\]()#+!|~])", r"\\\1", text)
 
 
+def citation(ref: str) -> str:
+    return f"[{ref}](#{ref.lower()})"
+
+
+def literal(text: str) -> list[str]:
+    # Indent each line as literal Markdown code, including blank lines.
+    return ["    " + line for line in text.split("\n")]
+
+
 def render(case: dict) -> str:
     local = case["origin"] == "local"
     origin = "Local investigation" if local else "Synthetic investigation"
@@ -23,8 +32,12 @@ def render(case: dict) -> str:
         "",
     ]
     questions = {lead["id"]: plain(lead["question"]) for lead in case["leads"]}
+    corrected = {event["id"] for event in case["events"] if event["corrections"]}
     for finding in case["findings"]:
-        refs = ", ".join(f"[{ref}](#{ref.lower()})" for ref in finding["event_ids"])
+        refs = ", ".join(
+            citation(ref) + (" **(see correction)**" if ref in corrected else "")
+            for ref in finding["event_ids"]
+        )
         label = (
             "Hypothesis (unverified)"
             if finding["kind"] == "Hypothesis"
@@ -43,15 +56,29 @@ def render(case: dict) -> str:
             lines.append(f"  - Next step — {plain(finding['next_step'])}")
     if questions:
         lines += ["", "## Questions to check", ""]
-    lines.extend(
-        f"- {plain(lead['question'])} **{lead['status']}**" for lead in case["leads"]
-    )
+    for lead in case["leads"]:
+        line = f"- {plain(lead['question'])} **{lead['status']}**"
+        if lead["corrected_event_ids"]:
+            links = ", ".join(map(citation, lead["corrected_event_ids"]))
+            line += f" · Review corrected evidence {links}"
+        lines.append(line)
     lines += ["", "## Evidence timeline (UTC)", ""]
     for event in case["events"]:
         stamp = f"{event['occurred_at']} · {event['source']}"
         if event["trace"]:
             stamp += f" · `{event['trace']}`"
-        lines += [f"### {event['id']}", "", stamp, ""]
+        lines += [f"### {event['id']}", ""]
+        for index, correction in enumerate(event["corrections"]):
+            label = "Latest correction" if index == 0 else "Earlier correction"
+            lines += [
+                f"**{label}** · {correction['recorded_at']}",
+                "",
+                *literal(correction["note"]),
+                "",
+            ]
+        if event["corrections"]:
+            lines += ["**Original entry**", ""]
+        lines += [stamp, ""]
         if local:
             lines += [
                 f"Entered manually · {event['recorded_at']}",
@@ -59,8 +86,7 @@ def render(case: dict) -> str:
                 f"**{plain(event['title'])}**",
                 "",
             ]
-            # Indent each line as literal Markdown code, including blank lines.
-            lines.extend("    " + line for line in event["detail"].split("\n"))
+            lines.extend(literal(event["detail"]))
             lines.append("")
         else:
             lines += [f"**{event['title']}** — {event['detail']}", ""]

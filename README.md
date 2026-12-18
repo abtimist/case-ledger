@@ -16,6 +16,16 @@ The **Local cases** and **Demo cases** sections share one server-side SQLite dat
 
 See the [product decisions and verification log](docs/PRODUCT.md) for the usability audit, design sources and next checkpoint.
 
+### Correct a cited event
+
+For a local event, choose **Add correction**. Expand **Original evidence** to check the source, then describe the mistake, the corrected value and how you verified it. Use up to 600 characters of synthetic text. Choose **Save correction**. If the response is lost, retry the same entry in the open form.
+
+For example, a carrier receipt at 09:41 UTC was entered as 09:14 UTC. The difference changes whether the shipment met a 09:30 cutoff. The timeline keeps the original time and position. A dated note appears above the entry, with any earlier corrections available underneath the newest one. Source and trace filters still use the original fields.
+
+Follow **See correction** beside a finding to review the event. Questions that rely on corrected evidence keep their recorded assessments and flag the affected IDs. If the interpretation changes, add a new cited finding. Reopen **Preview handoff** to export the latest context. The same event anchor includes all correction notes and the original entry. Earlier downloads and open previews keep their original contents. Demo evidence stays fixed.
+
+[Read the corrected handoff](docs/audit/correction-after.md) or [try a 48-event investigation](docs/PRODUCT.md#repeat-the-exercise-without-a-walkthrough) with a disposable synthetic database.
+
 ## Try the seeded walkthrough
 
 1. Open **CL-2048 · Duplicate charges after checkout**. The first case is open by default on desktop. On a phone, choose it in the inbox.
@@ -85,5 +95,6 @@ To exercise the image after building it and installing the browser dependencies,
 - Each preview fetches the full Markdown once with caching disabled. The browser displays the file as plain text and uses the same in-memory Blob for downloads. Failed reads offer a retry. Reopening requests a fresh export. No server-side archive of previous exports is kept.
 - At startup, ordered SQL migrations advance SQLite’s `user_version` in one transaction. A local case can start empty, with one optional investigation question. Migration 005 labels existing cases as demos. Manual events retain UTC occurrence and recording times. The intake forms use unique request IDs so a retry does not add a second case or event. An optional review links a finding to one same-case question. Its status is derived from the whole review history. A finding cites one or more events through `citations`. Composite foreign keys prevent links across cases. Findings and their citations commit together. Read transactions give the export a consistent snapshot.
 - Each open editor sends a UUID in the `Idempotency-Key` header. A receipt in `finding_requests` commits with the finding. Retrying after a lost response returns the case without duplicating a note. Reusing that key with different content returns HTTP 409. A new editor starts a new submission.
+- Migration 006 adds `corrections` with a composite foreign key to the original case and event. The app only appends notes. SQLite assigns each note a sequence number and a UTC recording time. The note and its `intake_requests` receipt commit together. The original finding and assessment stay intact. Anyone with direct database access can still change the file.
 - SQLite suits a local investigation with one writer. Input is manual. The app has no network targets, file uploads, automated root cause detection or remote ticket integration. A citation proves which event was referenced. The investigator evaluates whether it supports a claim.
 - [Zendesk ticket events](https://support.zendesk.com/hc/en-us/articles/4408829602970-Viewing-all-events-for-ticket-updates) informed the chronological view. [Sentry issue details](https://docs.sentry.io/product/issues/issue-details/) informed source filtering and event context.
