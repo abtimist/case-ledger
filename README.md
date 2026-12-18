@@ -12,7 +12,7 @@ The same investigation on a phone, from inbox to export
 | --- | --- | --- |
 | [![Demo inbox with five cases](docs/phone-inbox.png)](docs/phone-inbox.png) | [![Three events linked by req-71a with UTC times and citation controls](docs/phone-trace.png)](docs/phone-trace.png) | [![Markdown preview showing the finding and both citations](docs/phone-handoff.png)](docs/phone-handoff.png) |
 
-These Chromium captures use synthetic data. The walkthrough adds one finding to a fresh database. [See the before and after comparison](docs/DESIGN.md).
+These Chromium screenshots show the same synthetic case at 1440 and 390 CSS pixels. The walkthrough adds one finding to a fresh database. [See the phone trace in dark mode](docs/phone-trace-dark.png) or [compare the previous and current designs](docs/DESIGN.md#matched-screens).
 
 ## Find a case by trace ID
 
@@ -50,7 +50,7 @@ Follow **See correction** beside a finding to review the event. Questions that r
 
 **Follow the request.** Click the underlined `req-71a` to isolate the original API, payment and gateway events. Clear the trace and toggle **Group by source** to compare the two payment authorizations. Selected citations survive both view changes. The export always includes the entire case timeline.
 
-The sun and moon control switches between dark and light modes. The browser remembers the choice when storage is available. At the narrowest widths, use the back arrow to return to the inbox.
+The journal opens in ivory and black unless you previously saved dark mode. Use the moon or sun to switch themes. The browser remembers the choice when storage is available. At the narrowest widths, use the back arrow to return to the inbox.
 
 The authorizations alone do not establish two settled charges. Record possible explanations as **Hypothesis**. They stay explicitly unverified in both the workspace and the export.
 
@@ -101,7 +101,7 @@ npm test
 
 For system Chromium, skip the browser install and run `CHROMIUM_PATH=/usr/bin/chromium npm test`. Playwright starts a fresh FastAPI process on loopback port 8110 with a temporary database. It opens the production UI, records findings, reloads and compares the UTF-8 bytes of the preview text with the downloaded files for demo and manual cases. A second tab changes a case between preview and download. Checks include keyboard navigation, automated accessibility scans, empty search, failed requests, 320 px width and 320 px landscape height.
 
-For the [separate visual review](docs/DESIGN.md#repeat-the-review), run `LEDGER_REVIEW=1 npm test` from `web` with the same Chromium setup. This writes real viewport screenshots to `web/test-results/` and prints frame measurements.
+For the [separate visual review](docs/DESIGN.md#repeat-the-review), run `LEDGER_REVIEW=1 npm test` from `web` with the same Chromium setup. This writes viewport screenshots to `web/test-results/`, checks six downloads against their previews and prints frame measurements. The [motion comparison](docs/DESIGN.md#citation-timing) explains how to repeat the test with the old animation as a control.
 
 To exercise the image after building it and installing the browser dependencies, run `tests/check-image.sh` at the repository root. Set `CHROMIUM_PATH` as above if using a system browser. The script uses a disposable volume and port 8110, runs the same browser suite, then replaces the container and compares SHA-256 hashes of demo and manual handoffs. Set `CONTAINER_ENGINE=podman` to select Podman.
 

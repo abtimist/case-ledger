@@ -4,30 +4,39 @@ A support engineer needs to establish which request ran, what happened next and 
 
 ## Matched screens
 
-Chromium captured the production app with the same fictional checkout case, finding and assessment in both builds. The baseline is [8474610](https://github.com/abtimist/case-ledger/tree/84746101d5a8f4b0e782d996ebba2e9ff8184464). The full-width view includes both cited requests. The phone trace deliberately shows only the first request’s three events.
+Chromium captured the production app with the same fictional checkout case, finding and assessment. The immediate comparison is [2363ec4](https://github.com/abtimist/case-ledger/tree/2363ec4421528c0bd5d2957c38210af64da3c97b) against the ivory journal. The [earlier audit](https://github.com/abtimist/case-ledger/tree/84746101d5a8f4b0e782d996ebba2e9ff8184464) remains for context. The full-width view includes both cited requests. The phone trace shows only the first request’s three events.
 
-| State | Before | After |
-| --- | --- | --- |
-| 1440 × 900 · light · full chronology | [Previous workspace](audit/ledger-before-1440.png) | [Current workspace](workspace.png) |
-| 390 × 844 · dark · req-71a | [Previous trace](audit/ledger-before-390.png) | [Current trace](phone-trace.png) |
-| 320 × 700 · light · case identity | [Previous toolbar](audit/ledger-before-320.png) | [Current toolbar](audit/ledger-after-320.png) |
+| State | Earlier · 8474610 | Before · 2363ec4 | Current journal |
+| --- | --- | --- | --- |
+| 1440 × 900 · light · full chronology | [Original](audit/ledger-before-1440.png) | [Pine](audit/pine-1440.png) | [Ivory](workspace.png) |
+| 390 × 844 · light · req-71a | — | [Pine](audit/pine-light-390.png) | [Ivory](phone-trace.png) |
+| 390 × 844 · dark · req-71a | [Original](audit/ledger-before-390.png) | [Pine](audit/pine-390.png) | [Charcoal](phone-trace-dark.png) |
+| 320 × 700 · light · case identity | [Original](audit/ledger-before-320.png) | [Pine](audit/ledger-after-320.png) | [Ivory](audit/ivory-320.png) |
 
 [Dark workspace](workspace-dark.png) · [Phone inbox](phone-inbox.png) · [Phone handoff](phone-handoff.png)
 
-## Observed issues
+## Ivory and black
+
+The supplied Ayscrim Studios reference pairs warm ivory with heavy black type and spare controls. The journal takes that contrast and restraint. It keeps its own symbol, three working areas and chronological layout. No storefront imagery, branding or code is included.
+
+- Start with ink `#000000` on ivory `#FFFDF2`. Respect an existing dark choice with ivory on charcoal `#131311`. An inverted inbox row, a chevron and `aria-current` identify the open case. The primary button also uses the full ink and paper contrast. Other controls have thin outlines.
+- Reserve Source Serif 4 for the journal name. Compact bold Inter headings mark the case, Evidence and Investigation. Thin rules separate events. Tabular monospace aligns UTC times and IDs. Underlined traces filter the list. Outlined citation buttons under **Cites** lead to the matching event.
+- In the old desktop finding the last word of **Leans no** could wrap alone. Keep the assessment together. Priority, assessment and correction still have explicit labels. The checkmark, keyboard ring and highlighted destination remain visible without movement. The [timing comparison](#citation-timing) informed the decision to retire the animated marker.
+
+These are design decisions. Whether they help a reader tell authorization from settlement needs a human test. The [unaided synthetic exercise](PRODUCT.md#repeat-the-exercise-without-a-walkthrough) remains open.
+
+## Observed issues in the first audit
 
 - At 320 px the toolbar hid the active case number. It measured zero pixels wide. The back link now keeps its accessible name and drops its visible text at the narrowest sizes. CL-2048 remains visible.
 - Keyboard navigation to Findings moved focus to an element with its outline suppressed. The heading and destination event now show a persistent keyboard ring. The selected checkbox retains a checkmark.
 - The disabled handoff label measured 3.22:1 on the old light toolbar and 4.84:1 on dark. Disabled controls are exempt from the WCAG text contrast minimum. The new design keeps the label readable and distinguishes it with a dashed border.
 - Each checkbox had an accessible name but no visible explanation of its role. A **Cite** heading now aligns with the column. The old assessment field displayed “Evidence” while its accessible name was “Assessment”. Both now say “Assessment”.
 
-## Design hypotheses
+## First workspace revision
 
 A ruled chronology should make two timestamps easier to compare. At larger widths, times and event IDs line up in the margin. Within 510 px of timeline space, source, UTC time and ID share a compact line above the evidence. A correction still places the newest note ahead of the original entry and its original time. The ID keeps the same citation target.
 
-The ledger symbol and Source Serif 4 headings identify a case record. Inter carries controls and evidence, with tabular monospace for UTC times, IDs and traces. Pine marks actions and current context on warm paper in daylight. The night palette retains the hierarchy with lighter accents. Priority, review stance and correction state have text labels. An engineer can follow a reference by matching the ID under **Cites** to its row. A single prominent action follows the task, from **Add finding** to **Save finding** in the editor and **Download Markdown** in the preview.
-
-These are design decisions. Whether they reduce errors or help a reader distinguish a payment authorization from settlement needs a human test. The [unaided synthetic exercise](PRODUCT.md#repeat-the-exercise-without-a-walkthrough) remains open.
+At `2363ec4`, Source Serif 4 headings and pine accents identified a case record and marked the current context. The journal retains the action hierarchy from that revision. A single prominent action follows the task, from **Add finding** to **Save finding** in the editor and **Download Markdown** in the preview.
 
 ## Sources and tradeoffs
 
@@ -37,10 +46,10 @@ The workspace had no installed frontend design skill or repository template. The
 | --- | --- |
 | [Impeccable 4.13.16](https://github.com/pbakaus/impeccable/blob/e27f603ee6259fd7a7bc1429b9006a1bb3f16bca/.agents/skills/impeccable/SKILL.md) · [Operate](https://github.com/pbakaus/impeccable/blob/e27f603ee6259fd7a7bc1429b9006a1bb3f16bca/.agents/skills/impeccable/reference/operate.md) · [Apache 2.0](https://github.com/pbakaus/impeccable/blob/e27f603ee6259fd7a7bc1429b9006a1bb3f16bca/LICENSE) | Separate critique from measurable audit findings. Use its craft, layout, type, color and copy checks to group controls and label the task. Adaptation and polish exposed wrapping in the 1024 px sidebar. Its motion and optimization guidance led to measuring citation jumps before adding a cue. |
 | [shadcn/ui themes](https://ui.shadcn.com/docs/theming) and [skills](https://ui.shadcn.com/docs/skills) · [MIT](https://github.com/shadcn-ui/ui/blob/b19754fa65a9b47d361d1c4c3d4167505fdaf41c/LICENSE.md) | Pair action, ink, selection, control and focus colors by purpose. The [Dialog](https://github.com/shadcn-ui/ui/blob/b19754fa65a9b47d361d1c4c3d4167505fdaf41c/apps/v4/registry/new-york-v4/ui/dialog.tsx) and [Empty](https://github.com/shadcn-ui/ui/blob/b19754fa65a9b47d361d1c4c3d4167505fdaf41c/apps/v4/registry/new-york-v4/ui/empty.tsx) sources assume a component stack absent here. Native dialogs already support Escape, focus restoration and protected preview state. Keep them and give an empty inbox and a missed search different recovery instructions. |
-| [React Bits Fade Content](https://reactbits.dev/animations/fade-content) · [source](https://github.com/DavidHDev/react-bits/blob/b00cef80adb56762db207caf80dece9e4768de61/src/ts-default/Animations/FadeContent/FadeContent.tsx) · [MIT with Commons Clause](https://github.com/DavidHDev/react-bits/blob/b00cef80adb56762db207caf80dece9e4768de61/LICENSE.md) | Use one brief visual cue to orient a reader. Skip GSAP, ScrollTrigger, opacity reveals and blur. Only the target’s source icon settles from 1.22× to its normal size in 180 ms. Evidence is fully readable throughout. Reduced motion leaves the static outline, focused row and highlighted marker. |
+| [React Bits Fade Content](https://reactbits.dev/animations/fade-content) · [source](https://github.com/DavidHDev/react-bits/blob/b00cef80adb56762db207caf80dece9e4768de61/src/ts-default/Animations/FadeContent/FadeContent.tsx) · [MIT with Commons Clause](https://github.com/DavidHDev/react-bits/blob/b00cef80adb56762db207caf80dece9e4768de61/LICENSE.md) | Skip GSAP, ScrollTrigger, opacity reveals and blur. The pine revision used a 180 ms scale on the source icon. In the journal, keyboard focus and a static highlight identify the destination in both motion settings. |
 | [Zendesk ticket history](https://support.zendesk.com/hc/en-us/articles/4408829602970-Viewing-all-events-for-ticket-updates) and [Sentry breadcrumbs](https://docs.sentry.io/product/issues/issue-details/breadcrumbs/) | Zendesk traces changes through ticket history. Sentry puts time and category next to an event. Keep chronological order, source icons and names, explicit UTC and stable IDs, even when following one trace. |
 | [GOV.UK styles](https://design-system.service.gov.uk/styles/), [functional colour](https://design-system.service.gov.uk/styles/colour/) and [buttons](https://design-system.service.gov.uk/components/button/) | Separate intentional type levels, make state understandable without hue and reserve the strongest button for the next action. |
-| [Carbon motion](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview), [web.dev](https://web.dev/articles/animations-and-performance/), W3C [focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) and [interaction motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) | Use a transform on the marker, no animated scrolling or input delay. Keyboard focus persists after motion finishes. |
+| [Carbon motion](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview), [web.dev](https://web.dev/articles/animations-and-performance/), W3C [focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) and [interaction motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) | Test the transform against a static marker. Preserve immediate focus, visible outlines and unanimated scrolling. |
 
 The ledger symbol is original SVG. Lucide React 1.94.0 supplies the line icons. Inter and Source Serif 4 use Fontsource Variable 5.3.2 under OFL 1.1. Vite includes the third-party notices in `licenses.md` in the production build. The browser loads all assets locally.
 
@@ -52,17 +61,18 @@ A separate late case response could move focus from the theme button to the case
 
 Both themes were exercised at widths of 320, 390, 768, 1024, 1280 and 1440 CSS pixels with a selected event and a synthetic 64-character trace. The checks compare the viewport and content widths, verify keyboard focus and sample rendered foreground and background colors using WCAG relative luminance. The browser also ran axe checks on the selected timeline at 320 and 1440. Controlled responses exercised loading, HTTP 503, retry, an empty inbox and no matches.
 
-| Sample at 320 px | Light | Dark |
-| --- | ---: | ---: |
-| Disabled preview label | 7.61:1 | 10.52:1 |
-| Source name on selected evidence | 5.08:1 | 5.79:1 |
-| Selected ID | 6.23:1 | 7.77:1 |
-| UTC time | 7.95:1 | 7.93:1 |
-| Primary action | 7.52:1 | 10.07:1 |
-| Checkbox focus ring | 5.55:1 | 8.22:1 |
-| Unchecked control border | 4.47:1 | 5.81:1 |
+| Sample | Pine light | Pine dark | Ivory | Charcoal |
+| --- | ---: | ---: | ---: | ---: |
+| Disabled preview label | 7.61:1 | 10.52:1 | 6.52:1 | 8.51:1 |
+| Source name on selected evidence | 5.08:1 | 5.79:1 | 11.34:1 | 9.44:1 |
+| Selected ID | 6.23:1 | 7.77:1 | 17.26:1 | 12.60:1 |
+| UTC time | 7.95:1 | 7.93:1 | 11.34:1 | 9.44:1 |
+| Primary action | 7.52:1 | 10.07:1 | 20.58:1 | 20.58:1 |
+| Checkbox focus ring | 5.55:1 | 8.22:1 | 6.25:1 | 7.93:1 |
+| Unchecked control border | 4.47:1 | 5.81:1 | 5.38:1 | 7.40:1 |
+| Selected case title and priority · desktop | — | — | 20.58:1 | 20.58:1 |
 
-These are sampled, computed colors in Chromium. They do not establish full accessibility conformance. The earlier disabled label values include the old button’s group opacity over its toolbar.
+Pine values are from the 320 px review. The journal produced the same readings at 320 and 1440 px for controls present at both widths. The inbox is a separate view on phones. The disabled label and dark focus ring lost some contrast. Both remain above the test thresholds of 4.5:1 for text and 3:1 for focus. These samples and the automated scans do not establish full accessibility conformance.
 
 ## Repeat the review
 
@@ -74,7 +84,7 @@ npm test
 LEDGER_REVIEW=1 npm test
 ```
 
-Set `CHROMIUM_PATH` for a system Chromium. The final command runs the [separate review script](../web/review/ledger.spec.ts) with a fresh database via `tests.serve` on loopback. It writes viewport PNGs under `web/test-results/`. Copy any needed images before running the next suite. For the baseline, build the original checkout at `8474610` with its own lockfile, then copy only the current `web/playwright.config.ts` and `web/review/` harness into that disposable checkout and run the last command.
+Set `CHROMIUM_PATH` for a system Chromium. The final command runs the [separate review script](../web/review/ledger.spec.ts) with a fresh database via `tests.serve` on loopback. It writes viewport PNGs under `web/test-results/`. Copy any needed images before running the next suite.
 
 The review opens CL-2048, follows req-71a, clears it and cites E101 and E104 with **Leans no**. Each size opens the same saved case. At all three viewports in both themes the script checks the downloaded Markdown against the exact preview bytes.
 
@@ -82,7 +92,34 @@ The review opens CL-2048, follows req-71a, clears it and cites E101 and E104 wit
 
 Chromium 156.0.8078.79 ran headless on Linux with a device scale factor of 1. The sample starts after loading, capture and download checks. In dark mode, apply 4× CPU throttling through the Chromium DevTools Protocol. Focus **Show E101**, wait 300 ms, then press Enter five times with 350 ms on the destination and 150 ms back on the citation each time. The test checks focus immediately after each activation. It records successive animation-frame timestamps and every layout-shift entry, including those near input. Repeat with reduced motion. The measurements cover this interaction only.
 
-Two paired runs used the same review script. Each cell shows the largest frame gap in milliseconds for run 1 / run 2. In every sample the 95th percentile was 16.7–16.8 ms. No layout shifts were reported during the sampled windows.
+#### Interleaved comparison
+
+Run `LEDGER_REVIEW=1 LEDGER_COMPARE_CUE=1 npm test` from `web`. To repeat on `2363ec4`, build that revision in a disposable checkout, copy only the current `web/review/ledger.spec.ts` into it and run the same command. Each build runs separately. After the real captures and downloads, the harness rotates three conditions on the loaded page at each size.
+
+1. **Cue** uses the previous 180 ms transform from 1.22× to normal size on the event marker.
+2. **Static** forces animation off with the browser set to no motion preference.
+3. **Reduced** leaves the cue behind its original media query and requests reduced motion.
+
+The three rounds start with cue, static and reduced respectively, with the other conditions following in cyclic order. Each condition gets nine windows and 45 jumps per build. The application serves no marker animation. Only this opt-in comparison injects CSS.
+
+| Build | Marker | Gaps > 50 ms / intervals | Max gap (ms) | Keydown to DOM focus, median / p95 (ms) |
+| --- | --- | ---: | ---: | ---: |
+| Pine · 2363ec4 | Cue | 0 / 1,578 | 33.4 | 11.4 / 20.0 |
+| Pine · 2363ec4 | Static | 1 / 1,568 | 66.6 | 8.8 / 14.5 |
+| Pine · 2363ec4 | Reduced | 1 / 1,576 | 50.1 | 8.7 / 16.5 |
+| Journal | Cue | 4 / 1,578 | 116.7 | 11.2 / 27.1 |
+| Journal | Static | 4 / 1,568 | 83.4 | 7.4 / 18.2 |
+| Journal | Reduced | 3 / 1,575 | 83.3 | 9.7 / 17.4 |
+
+All 270 activations focused E101. Each build produced 45 animation starts in the cue condition, zero elsewhere. Chromium reported no layout shifts. The highest within-window p95 frame interval was 16.8 ms. Input timing measures the interval between the document’s keydown and focus events. It excludes hardware delay and time to paint.
+
+**Decision.** Retire the scale animation. The static marker preserved orientation cues and had a lower median time to focus in both runs. The original seven long gaps cannot be attributed to the animation. The journal had more long intervals overall than the pine build in these two separate runs, including in the controls. Four of the journal’s long gaps with motion occurred at desktop width. Three of its four static gaps came from one 320 px window. This sample cannot separate browser or host variability from rendering costs. A representative phone trace would be needed to assess device performance.
+
+**Shipped behavior.** Two additional runs with no injected CSS exercised the production journal. The standard preference had 1 gap above 50 ms in 1,037 intervals. Reduced motion had 2 in 1,037. The largest was 83.4 ms. All 60 jumps reached the target, with zero animation starts and zero reported layout shifts. Both runs matched all six handoff downloads to their previews. The journal screenshots above come from the final run.
+
+#### Earlier comparison · 8474610 to 2363ec4
+
+Two paired runs used the original review script from `2363ec4`. For `8474610`, copy the Playwright configuration and review script from `2363ec4` into the disposable earlier checkout. Each cell shows the largest frame gap in milliseconds for run 1 / run 2. In every sample the 95th percentile was 16.7–16.8 ms. No layout shifts were reported during the sampled windows.
 
 | CSS viewport | Motion | Before · max ms | After · max ms |
 | --- | --- | ---: | ---: |
@@ -93,6 +130,6 @@ Two paired runs used the same review script. Each cell shows the largest frame g
 | 320 × 700 | Standard | 33.3 / 16.8 | 116.7 / 16.8 |
 | 320 × 700 | Reduced | 16.8 / 16.8 | 100.0 / 66.7 |
 
-**Open performance question.** Gaps strictly above 50 ms rose from 0 of 2,073 intervals to 7 of 2,090. Five occurred in the first run and two in the repeat. Four occurred with reduced motion, where no animation started. Focus reached E101 on every activation. The worst gap was 166.7 ms.
+**Reason for the follow-up.** Gaps strictly above 50 ms rose from 0 of 2,073 intervals to 7 of 2,090. Five occurred in the first run and two in the repeat. Four occurred with reduced motion, where no animation started. Focus reached E101 on every activation. The worst gap was 166.7 ms.
 
-A separate 390 px diagnostic timed keydown to DOM focus for 12 jumps per motion setting under the same throttle. It used a single cited event. Focus arrived within 30.3 ms on the new build. Two long frame intervals began over 250 ms after keydown. A follow-up browser trace also showed some long intervals overlapping input. A short comparison with the marker static, scaling or changing opacity could not consistently reproduce the stalls. These diagnostics do not establish the cause or measure physical device latency. Keep this as a performance follow-up. Profile a longer run on a representative phone before drawing conclusions about smoothness.
+A separate 390 px diagnostic timed keydown to DOM focus for 12 jumps per motion setting under the same throttle. It used a single cited event. Focus arrived within 30.3 ms on the pine build. Two long frame intervals began over 250 ms after keydown. A follow-up browser trace also showed some long intervals overlapping input. A short comparison with the marker static, scaling or changing opacity could not consistently reproduce the stalls. That led to the longer interleaved comparison above.

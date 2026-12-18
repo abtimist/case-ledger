@@ -7,7 +7,8 @@ test("Capture the checkout walkthrough and measure citation jumps", async ({
   browser,
   baseURL,
 }, info) => {
-  test.setTimeout(120000);
+  const compare = process.env.LEDGER_COMPARE_CUE === "1";
+  test.setTimeout(compare ? 240000 : 120000);
   console.log(browser.version());
   for (const [width, height] of [
     [1440, 900],
@@ -56,7 +57,8 @@ test("Capture the checkout walkthrough and measure citation jumps", async ({
       await page.getByLabel("Filter by source").selectOption("");
     }
     for (const theme of ["dark", "light"]) {
-      if (theme === "light") await btn("Switch to light mode").click();
+      if (await btn("Switch to " + theme + " mode").isVisible())
+        await btn("Switch to " + theme + " mode").click();
       await page.evaluate(() => {
         (document.activeElement as HTMLElement)?.blur();
         window.scrollTo(0, 0);
@@ -89,57 +91,99 @@ test("Capture the checkout walkthrough and measure citation jumps", async ({
     await btn("Switch to dark mode").click();
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-    for (const motion of ["no-preference", "reduce"] as const) {
-      await page.emulateMedia({ reducedMotion: motion });
-      const citation = btn("Show E101");
-      await citation.focus();
-      await page.waitForTimeout(300);
-      const report = await page.evaluateHandle(() => {
-        const gaps: number[] = [],
-          shifts: number[] = [],
-          animations = new Set<string>();
-        let previous: number, id: number;
-        const observer = new PerformanceObserver((list) => {
-          for (const s of list.getEntries())
-            shifts.push((s as PerformanceEntry & { value: number }).value);
+    // Rotate starting position on the same loaded page. Keep this historical
+    // CSS in the opt-in lab only, after the real screenshots and downloads.
+    const conditions = compare
+      ? ["cue", "static", "reduce"]
+      : ["static", "reduce"];
+    const rounds = compare ? conditions.length : 1;
+    for (let round = 0; round < rounds; round++) {
+      for (const mode of conditions
+        .slice(round)
+        .concat(conditions.slice(0, round))) {
+        await page.emulateMedia({
+          reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
         });
-        observer.observe({ type: "layout-shift" });
-        const onstart = (e: AnimationEvent) => animations.add(e.animationName);
-        document.addEventListener("animationstart", onstart);
-        function frame(t: number) {
-          if (previous) gaps.push(t - previous);
-          previous = t;
-          id = requestAnimationFrame(frame);
-        }
-        id = requestAnimationFrame(frame);
-        return () => {
-          cancelAnimationFrame(id);
-          observer.disconnect();
-          document.removeEventListener("animationstart", onstart);
-          gaps.sort((a, b) => a - b);
-          return {
-            frames: gaps.length,
-            p95: +gaps[Math.ceil(gaps.length * 0.95) - 1].toFixed(1),
-            max: +gaps.at(-1)!.toFixed(1),
-            above50: gaps.filter((g) => g > 50).length,
-            shifts,
-            animations: [...animations],
-          };
-        };
-      });
-      for (let i = 0; i < 5; i++) {
-        await citation.press("Enter");
-        expect(await page.evaluate(() => document.activeElement?.id)).toBe(
-          "E101",
-        );
-        await page.waitForTimeout(350);
+        const override = compare
+          ? await page.addStyleTag({
+              content:
+                mode === "static"
+                  ? ".event.highlight .node { animation: none !important }"
+                  : `@media (prefers-reduced-motion: no-preference) {
+            .event.highlight .node { animation: locate 180ms cubic-bezier(0.2, 0.8, 0.2, 1) }
+          }
+          @keyframes locate { from { transform: scale(1.22) } to { transform: scale(1) } }`,
+            })
+          : null;
+        const citation = btn("Show E101");
         await citation.focus();
-        await page.waitForTimeout(150);
+        await page.waitForTimeout(300);
+        const report = await page.evaluateHandle(() => {
+          const gaps: number[] = [],
+            shifts: number[] = [],
+            animations: string[] = [],
+            focusDelays: number[] = [];
+          let pressed = 0;
+          const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Enter") pressed = performance.now();
+          };
+          const onFocus = (e: FocusEvent) => {
+            if ((e.target as HTMLElement).id === "E101")
+              focusDelays.push(+(performance.now() - pressed).toFixed(1));
+          };
+          document.addEventListener("keydown", onKey, true);
+          document.addEventListener("focus", onFocus, true);
+          let previous: number, id: number;
+          const observer = new PerformanceObserver((list) => {
+            for (const s of list.getEntries())
+              shifts.push((s as PerformanceEntry & { value: number }).value);
+          });
+          observer.observe({ type: "layout-shift" });
+          const onstart = (e: AnimationEvent) =>
+            animations.push(e.animationName);
+          document.addEventListener("animationstart", onstart);
+          function frame(t: number) {
+            if (previous) gaps.push(t - previous);
+            previous = t;
+            id = requestAnimationFrame(frame);
+          }
+          id = requestAnimationFrame(frame);
+          return () => {
+            cancelAnimationFrame(id);
+            observer.disconnect();
+            document.removeEventListener("keydown", onKey, true);
+            document.removeEventListener("focus", onFocus, true);
+            document.removeEventListener("animationstart", onstart);
+            gaps.sort((a, b) => a - b);
+            return {
+              frames: gaps.length,
+              p95: +gaps[Math.ceil(gaps.length * 0.95) - 1].toFixed(1),
+              max: +gaps.at(-1)!.toFixed(1),
+              above50: gaps.filter((g) => g > 50).length,
+              shifts,
+              animations,
+              focusDelays,
+            };
+          };
+        });
+        for (let i = 0; i < 5; i++) {
+          await citation.press("Enter");
+          expect(await page.evaluate(() => document.activeElement?.id)).toBe(
+            "E101",
+          );
+          await page.waitForTimeout(350);
+          await citation.focus();
+          await page.waitForTimeout(150);
+        }
+        const sample = await report.evaluate((f) => f());
+        console.log(width, mode, JSON.stringify(sample));
+        expect(sample.focusDelays).toHaveLength(5);
+        expect(sample.animations).toEqual(
+          mode === "cue" ? Array(5).fill("locate") : [],
+        );
+        await override?.evaluate((el) => el.parentNode?.removeChild(el));
+        await report.dispose();
       }
-      const sample = await report.evaluate((f) => f());
-      console.log(width, motion, JSON.stringify(sample));
-      if (motion === "reduce") expect(sample.animations).toEqual([]);
-      await report.dispose();
     }
     await page.context().close();
   }

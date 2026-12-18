@@ -31,9 +31,9 @@ import "./style.css";
 const themeKey = "case-ledger.theme";
 function preferredTheme() {
   try {
-    return localStorage.getItem(themeKey) === "light" ? "light" : "dark";
+    return localStorage.getItem(themeKey) === "dark" ? "dark" : "light";
   } catch {
-    return "dark";
+    return "light";
   }
 }
 document.documentElement.dataset.theme = preferredTheme();

@@ -33,9 +33,20 @@ async function contrast(page: Page) {
     const disabled = style(".export");
     const check = style("#E101 .check span");
     const primary = style(innerWidth > 1020 ? ".add" : ".mobile-add");
+    const ticket = ".ticket[aria-current]";
     if (disabled.opacity !== "1" || check.outlineStyle === "none")
       throw Error("Missing focus or translucent label");
     return {
+      ...(innerWidth > 760 && {
+        selectedCase: ratio(
+          style(ticket + " strong").color,
+          style(ticket).backgroundColor,
+        ),
+        selectedPriority: ratio(
+          style(ticket + " .priority").color,
+          style(ticket).backgroundColor,
+        ),
+      }),
       disabled: ratio(
         disabled.color,
         disabled.backgroundColor === "rgba(0, 0, 0, 0)"
@@ -76,8 +87,8 @@ for (const theme of ["light", "dark"] as const) {
         } else await route.fulfill({ json: [] });
       });
       await page.goto("/");
-      if (theme === "light")
-        await page.getByLabel("Switch to light mode").press("Enter");
+      if (theme === "dark")
+        await page.getByLabel("Switch to dark mode").press("Enter");
       await expect(page.getByRole("status")).toContainText("Loading the inbox");
       gate.resolve();
       await expect(page.getByRole("alert")).toContainText(
@@ -122,8 +133,18 @@ for (const theme of ["light", "dark"] as const) {
         await route.fulfill({ json: item });
       });
       await page.goto("/#CL-2048");
-      if (theme === "light")
-        await page.getByLabel("Switch to light mode").press("Enter");
+      if (theme === "dark")
+        await page.getByLabel("Switch to dark mode").press("Enter");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      const ivory = "rgb(255, 253, 242)";
+      await expect(page.locator("html")).toHaveCSS(
+        "background-color",
+        theme === "light" ? ivory : "rgb(19, 19, 17)",
+      );
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCSS(
+        "color",
+        theme === "light" ? "rgb(0, 0, 0)" : ivory,
+      );
       await page
         .getByRole("button", { name: "Follow " + trace + " from E101" })
         .press("Enter");
@@ -162,8 +183,8 @@ for (const theme of ["light", "dark"] as const) {
           String(width),
         ).toBe(true);
         const samples = await contrast(page);
-        if (width === 320) console.log(theme, samples);
         if (width === 320 || width === 1440) {
+          console.log(theme, width, samples);
           const result = await new AxeBuilder({ page })
             .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
             .analyze();
@@ -174,6 +195,7 @@ for (const theme of ["light", "dark"] as const) {
       }
       reviewed = true;
       await page.reload();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       for (const reducedMotion of ["no-preference", "reduce"] as const) {
         await page.emulateMedia({ reducedMotion });
         await page.setViewportSize({ width: 390, height: 844 });
@@ -190,7 +212,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect(event).toHaveCSS("outline-style", "solid");
         await expect(event.locator(".node")).toHaveCSS(
           "animation-name",
-          reducedMotion === "reduce" ? "none" : "locate",
+          "none",
         );
       }
     },
@@ -230,10 +252,10 @@ test("A late case response respects a keyboard action already in progress", asyn
   });
   await page.goto("/#CL-2045");
   await expect(page.getByText("Loading the case…")).toBeVisible();
-  const theme = page.getByLabel("Switch to light mode");
+  const theme = page.getByLabel("Switch to dark mode");
   await theme.focus();
   gate.resolve();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(page.getByLabel("Switch to dark mode")).toBeFocused();
+  await expect(page.getByLabel("Switch to light mode")).toBeFocused();
 });

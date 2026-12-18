@@ -228,11 +228,11 @@ test("Keep appearance across reload and navigate the dialog by keyboard at table
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/#CL-2045");
   await page
-    .getByRole("button", { name: "Switch to light mode" })
+    .getByRole("button", { name: "Switch to dark mode" })
     .press("Enter");
   await page.reload();
-  await expect(page.getByLabel("Switch to dark mode")).toBeVisible();
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await expect(page.getByLabel("Switch to light mode")).toBeVisible();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await page.getByLabel("Cite E402").check();
   await accessibility(page);
   const add = page.getByRole("button", { name: /Add finding/ });
@@ -245,12 +245,12 @@ test("Keep appearance across reload and navigate the dialog by keyboard at table
   await expect(add).toBeFocused();
   for (const width of [1280, 1024, 820, 760, 390, 375, 320]) {
     await page.setViewportSize({ width, height: 700 });
-    await expect(page.getByLabel("Switch to dark mode")).toBeVisible();
+    await expect(page.getByLabel("Switch to light mode")).toBeVisible();
     await noOverflow(page);
   }
-  await page.getByLabel("Switch to dark mode").click();
+  await page.getByLabel("Switch to light mode").click();
   await page.getByRole("link", { name: "Inbox" }).click();
-  await expect(page.getByLabel("Switch to light mode")).toBeVisible();
+  await expect(page.getByLabel("Switch to dark mode")).toBeVisible();
 });
 
 test("Retry after a lost acknowledgment without duplicating a finding", async ({
@@ -449,7 +449,7 @@ test("Handle a slow or failed preview and retry without offering a stale downloa
   await page.getByLabel(/What did/).fill("Waiting messages observed.");
   await page.getByText("Save finding").click();
   await expect(page.getByText("Finding saved")).toBeInViewport();
-  await page.getByLabel("Switch to light mode").click();
+  await page.getByLabel("Switch to dark mode").click();
   const preview = page.getByRole("button", { name: "Preview handoff" });
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -552,7 +552,7 @@ for (const width of [320, 1440]) {
       await other.setViewportSize(viewport);
       await other.goto(page.url());
       if (width === 320)
-        await other.getByLabel("Switch to light mode").press("Enter");
+        await other.getByLabel("Switch to dark mode").press("Enter");
       const filter = other.getByLabel("Filter by source");
       await filter.selectOption("Log");
       const add = other.getByRole("button", {
