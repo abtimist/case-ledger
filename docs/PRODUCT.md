@@ -70,6 +70,25 @@ At `b75b60b`, the only action on that event was **Cite E505**. It was possible t
 
 The [W3C guidance on status messages](https://www.w3.org/WAI/WCAG21/Understanding/status-messages) informed the save announcement. The existing `role="status"` region names the saved event and clears when another correction starts so even a repeated save for the same ID changes the region. The focus target is the event. An unverified save uses `role="alert"`, keeps the draft and returns keyboard focus to the retry action. Browser checks cover the roles, text and focus. Screen reader speech remains unverified.
 
+## Reading a handoff without the app
+
+**Automated check, 18 December 2026.** No independent reader was available. Before exporting, the test specified the authoritative time, the superseded value, the supported conclusion and citations, and the remaining question. Only the downloaded Markdown went into the reader check. No human comprehension or task time was measured.
+
+At [0040c07](https://github.com/abtimist/case-ledger/tree/0040c07bf45634c574c237014a6147e5a30a0446), the browser created a synthetic pickup case in a fresh local database. It recorded a queue entry, an acceptance receipt and a manifest close. A finding cited the receipt and the close. The operator corrected the receipt time, added a contrary finding with the same citations, then recorded an unverified explanation.
+
+| Reader check | Answer from the file |
+| --- | --- |
+| What changed? | E506’s corrected receipt R-64 says 09:41 UTC. The original 09:14 receipt time was copied from E505. The queue entry at 09:14 stands. |
+| Which finding has support? | E506 places acceptance 11 minutes after the 09:30 close recorded by E507. The earlier before-cutoff finding remains in the record. |
+| Which links work? | Five keyboard activations led to E505, E506, E507, E506 and E507 in order. Each destination was a unique heading. |
+| What remains open? | Was PX-41 included on a later pickup? Check the 11:00 UTC manifest. The rollover explanation is a hypothesis. |
+
+**Observed ambiguity.** In the [baseline download](audit/reader-before.md), both opposing observations have the identical evidence line, “E506 (see correction), E507”. Reconstructing the order requires comparing the finding timestamps at 11:48:02.281 and 11:48:02.626 with the correction at 11:48:02.472 UTC in the separate timeline. Both observations were saved in the same second.
+
+The [revised download](audit/reader-after.md) came from the same SQLite file after restarting the service. Only the two E506 citation labels differ. Each compares the latest correction’s recording time with that finding’s recording time. A tie keeps the neutral warning. This conveys chronology without declaring either finding invalid or assuming the investigator saw the correction. The investigator still checks the source.
+
+**Repeat the check.** Render each file locally with Pandoc 3.1.11.1 using `pandoc -f gfm -t html5 docs/audit/reader-after.md` or the corresponding baseline file. In offline Chromium, Tab to each link, press Enter and verify its fragment, heading ID and visible destination. Check the same expected answers above against both files. The checks covered this renderer’s heading IDs. Other Markdown readers may generate different anchors.
+
 ## Ranked product research
 
 The following reports suggest tasks to investigate. They describe other products. No Case Ledger users have participated and no outreach has taken place. [YC’s Essential Startup Advice](https://www.ycombinator.com/blog/ycs-essential-startup-advice) recommends learning from concrete customer problems and direct feedback. The priority here is to observe the existing workflow before building more controls.
@@ -135,5 +154,7 @@ The trace lookup checkpoint passed 59 Python tests, Ruff, Prettier, the producti
 The interface checkpoint on 18 December 2026 passed 59 Python tests, Ruff, Prettier, TypeScript and the production build. All 21 Chromium tests passed locally and again against the read-only, non-root Docker image. Checksums for all six handoffs matched after container replacement. Two additional runs of the [screenshot review](DESIGN.md#repeat-the-review) matched preview and download bytes across both themes and three widths. The [timing comparison](DESIGN.md#citation-timing) records intermittent long frames under 4× CPU throttling. Their cause remains open.
 
 The ivory journal passed 59 Python tests, Ruff, Prettier, TypeScript and the production build. All 21 browser scenarios passed locally and again in the read-only Docker image. All six handoff hashes survived replacement. The browser checked contrast at widths from 320 to 1440 px, both themes, reload behavior, focus and reduced motion. See the [interface review](DESIGN.md) for the test boundaries.
+
+The [Markdown reader check](#reading-a-handoff-without-the-app) passed 62 Python tests, Ruff, Prettier, TypeScript and the production build. All 21 Chromium scenarios passed locally and in read-only Docker. They include opposing observations at 320 and 1440 px, exact preview bytes across a second tab’s correction and both timing labels after reload. Six handoff hashes matched after replacing the container. A separate keyboard run recreated PX-41 from scratch at 390 px in Docker. Only recording timestamps differed from the revised example. Human interpretation remains untested.
 
 Resolve the exact tip with `git ls-remote origin refs/heads/work/case-ledger` and compare to `git rev-parse HEAD` before resuming. The next open question is whether a reader can interpret a correction without help. Use the exercise above if a participant is available. For the trace-only task, omit the service name and ask which service owns the receipt. Defer further controls until there is evidence of where someone gets stuck.

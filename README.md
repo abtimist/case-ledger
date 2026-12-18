@@ -38,7 +38,9 @@ For example, a carrier receipt at 09:41 UTC was entered as 09:14 UTC. The differ
 
 Follow **See correction** beside a finding to review the event. Questions that rely on corrected evidence keep their recorded assessments and flag the affected IDs. If the interpretation changes, add a new cited finding. Reopen **Preview handoff** to export the latest context. The same event anchor includes all correction notes and the original entry. Earlier downloads and open previews keep their original contents. Demo evidence stays fixed.
 
-[Read the corrected handoff](docs/audit/correction-after.md) or [try a 48-event investigation](docs/PRODUCT.md#repeat-the-exercise-without-a-walkthrough) with a disposable synthetic database.
+In the [example handoff](docs/audit/reader-after.md), two observations disagree about the cutoff. The note beside E506 tells you whether the latest correction was recorded before or after each finding. A timestamp tie keeps **(see correction)**. Follow the link to check the receipt against E507. Timing alone cannot tell you whether the author considered the correction.
+
+[Read the handoff audit](docs/PRODUCT.md#reading-a-handoff-without-the-app) or [try a 48-event investigation](docs/PRODUCT.md#repeat-the-exercise-without-a-walkthrough) with a disposable synthetic database.
 
 ## Try the seeded walkthrough
 

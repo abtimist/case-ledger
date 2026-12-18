@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from ledger.app import create_app
 from ledger.db import connection
+from ledger.handoff import render
 from ledger.intake import NewCase, NewEvidence, accept
 
 INBOX = "/api/cases"
@@ -182,7 +183,10 @@ def test_upgrade_existing_local_citation_and_preserve_original_on_restart(tmp_pa
         assert notes[0]["id"] > notes[1]["id"]
         md = api.get(url + "/handoff.md").text
         assert md.count(f"### {event_id}\n") == 1
-        assert f"[{event_id}](#{event_id.lower()}) **(see correction)**" in md
+        assert (
+            f"[{event_id}](#{event_id.lower()}) **(latest correction recorded after this finding)**"
+            in md
+        )
         assert "Started at 11:31" in md and EVENT["occurred_at"] in md
         assert (
             md.index("Latest correction")
@@ -194,6 +198,47 @@ def test_upgrade_existing_local_citation_and_preserve_original_on_restart(tmp_pa
         assert all(n["recorded_at"] in md for n in notes)
         assert "\n    # <source>" in md
         assert "\n    <tag>" in md
+
+
+@pytest.mark.parametrize(
+    ("millisecond", "label"),
+    [
+        ("281", "latest correction recorded after this finding"),
+        ("472", "see correction"),
+        ("626", "latest correction recorded before this finding"),
+    ],
+)
+def test_citation_timing_uses_latest_correction_and_preserves_other_refs(
+    client, millisecond, label
+):
+    url = INBOX + "/" + post(client, CASE).json()["id"]
+    first, second = [
+        post(client, EVENT, url + "/events").json()["event_id"] for _ in range(2)
+    ]
+    post(
+        client,
+        {
+            "kind": "Hypothesis",
+            "note": "The report may have missed cutoff.",
+            "event_ids": [first, second],
+        },
+        url + "/findings",
+    )
+    for note in ("Clock offset", "Receipt shows a later time"):
+        post(client, {"event_id": first, "note": note}, url + "/corrections")
+    case = client.get(url).json()
+    # Use a fixed instant for each record so even a timestamp tie is reproducible.
+    stamp = "2026-12-18T11:48:02."
+    case["findings"][0]["recorded_at"] = stamp + millisecond + "Z"
+    notes = next(e for e in case["events"] if e["id"] == first)["corrections"]
+    notes[0]["recorded_at"] = stamp + "472Z"
+    notes[1]["recorded_at"] = stamp + "100Z"
+    md = render(case)
+    assert "**Hypothesis (unverified)**" in md
+    assert (
+        f"Evidence — [{first}](#{first.lower()}) **({label})**, "
+        f"[{second}](#{second.lower()})\n"
+    ) in md
 
 
 def test_correction_retries_are_atomic_and_scoped_to_event(client):
@@ -233,7 +278,7 @@ def test_correction_retries_are_atomic_and_scoped_to_event(client):
     assert (
         f"**Leans yes** · Review corrected evidence [{first}](#{first.lower()})" in md
     )
-    assert md.count("**(see correction)**") == 1
+    assert md.count("**(latest correction recorded after this finding)**") == 1
 
 
 def test_reject_foreign_event_and_fixed_demos(client, tmp_path):

@@ -12,6 +12,18 @@ def citation(ref: str) -> str:
     return f"[{ref}](#{ref.lower()})"
 
 
+def finding_citation(ref: str, finding_at: str, correction_at: str | None) -> str:
+    link = citation(ref)
+    if correction_at is None:
+        return link
+    # Both SQLite timestamps use the same fixed-width UTC millisecond format.
+    # A tie cannot establish order across the two tables.
+    if correction_at == finding_at:
+        return f"{link} **(see correction)**"
+    when = "before" if correction_at < finding_at else "after"
+    return f"{link} **(latest correction recorded {when} this finding)**"
+
+
 def literal(text: str) -> list[str]:
     # Indent each line as literal Markdown code, including blank lines.
     return ["    " + line for line in text.split("\n")]
@@ -32,10 +44,14 @@ def render(case: dict) -> str:
         "",
     ]
     questions = {lead["id"]: plain(lead["question"]) for lead in case["leads"]}
-    corrected = {event["id"] for event in case["events"] if event["corrections"]}
+    latest = {
+        event["id"]: event["corrections"][0]["recorded_at"]
+        for event in case["events"]
+        if event["corrections"]
+    }
     for finding in case["findings"]:
         refs = ", ".join(
-            citation(ref) + (" **(see correction)**" if ref in corrected else "")
+            finding_citation(ref, finding["recorded_at"], latest.get(ref))
             for ref in finding["event_ids"]
         )
         label = (

@@ -626,7 +626,9 @@ for (const width of [320, 1440]) {
       expect(await exactDownload(page, reviewed)).not.toContain("09:41 UTC");
       await page.keyboard.press("Escape");
       const updated = await exactDownload(page, await openPreview(page));
-      expect(updated).toContain(link + " **(see correction)**");
+      const older =
+        link + " **(latest correction recorded after this finding)**";
+      expect(updated).toContain(older);
       expect(updated).toContain(
         question + " **Leans yes** · Review corrected evidence " + link,
       );
@@ -655,7 +657,21 @@ for (const width of [320, 1440]) {
       await source.getByText("Earlier corrections (1)").press("Enter");
       await expect(source.getByText(correction)).toBeVisible();
       await noOverflow(other);
+      await other.getByLabel("Cite " + id).press("Space");
+      await other.getByRole("button", { name: /Add finding/ }).press("Enter");
+      const revised = "The carrier received the order after cutoff.";
+      await editor.getByLabel(/What did/).fill(revised);
+      await editor.getByText("Save finding").press("Enter");
+      await expect(other.getByRole("article").getByText(revised)).toBeVisible();
+      await other.reload();
       const final = await exactDownload(other, await openPreview(other));
+      expect(final).toContain(finding + "\n  - Evidence — " + older);
+      expect(final).toContain(
+        revised +
+          "\n  - Evidence — " +
+          link +
+          " **(latest correction recorded before this finding)**",
+      );
       expect(final.indexOf(newer)).toBeLessThan(
         final.indexOf("Earlier correction"),
       );
