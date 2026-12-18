@@ -186,6 +186,20 @@ The same keyboard paths now show **Latest correction before this finding** on th
 
 The original and revised downloads for the same case matched byte for byte. At 320, 390 and 1440 px a separate run filtered to Payments on `payout-17`. Returning from either E506 citation restored the checked E505, filters, focus and scroll. E507 on a different trace also remained reachable. After entering an itemized hold record and restarting the service, all four findings and their links persisted. The new **Leans no** assessment coexisted with the earlier **Unclear** assessment, leaving the combined status **Unclear**.
 
+## Keyboard-only investigation
+
+**Automated Chromium check, 18 December 2026.** The earlier browser tests exercise individual shortcuts and controls, often targeting a field directly. [Three continuous runs](../web/e2e/keyboard.spec.ts) start at the inbox with fresh browser profiles at 1440 × 900, 390 × 844 and 320 × 690. After loading the page, only browser keyboard input drives the workflow. Locators check focus, visibility and content.
+
+1. Tab to **New case** and create a synthetic missing-manifest case. Record the depot receipt question at intake. Leave it open.
+2. Open **Add evidence**, press Escape and reopen it. Enter a Worker event. Submit a trace ID with a space, check that focus returns to the invalid field, replace the space with a hyphen and save without retyping the evidence.
+3. Filter to Worker and use Space to cite the event. Cancel and reopen **Add finding**. Save an observation and a next step. Follow the citation with Enter and return with Escape.
+4. Open **Preview handoff**, page through the snapshot and download the Markdown. Verify the exact preview bytes, question, observation, next step, trace and citation link to the event heading. Escape returns to **Preview handoff**.
+5. Go back to the inbox, search for the exact trace and reopen the case. Check the filtered evidence and return to the same result on narrow screens.
+
+**Observed focus loss.** At `cb10412` all three downloads matched their previews. On both narrow layouts, activating **Inbox** removed the focused element and left focus on the document body. At 390 px it took four more Tabs through the theme switch, **New case** and search to reach the only matching case. The desktop inbox stays mounted.
+
+The narrow layout now focuses the returning case link if it is present when the inbox reappears. Both narrow runs needed zero extra Tabs, with the focus outline visible and the trace query preserved. A late search response cannot move focus. This measures one keyboard path in headless Chromium. Human, screen reader and physical phone use remain untested.
+
 ## Resume checkpoint
 
 The local intake change at `ec40759` added migration 005. It separates local and demo cases, records event time and entry time, and deduplicates retries. That checkpoint passed 41 Python tests and 9 Playwright tests.
@@ -209,5 +223,7 @@ The [evidence recovery check](#recovering-an-evidence-entry) passed 62 Python te
 The [citation return check](#returning-from-a-citation) passed 62 Python tests, Ruff, Prettier, TypeScript and the production build. All 23 Chromium scenarios passed locally and again in the read-only, non-root Docker container. All six Markdown handoff hashes matched after replacing the container with the same SQLite volume.
 
 The [fresh session check](#reopening-a-case-from-the-inbox) passed 62 Python tests, Ruff, Prettier, TypeScript and the production build. Both updated correction scenarios failed against the original UI, then passed at 320 and 1440 px with the new labels. They include a simulated timestamp tie. All 23 Chromium scenarios passed locally and in the read-only Docker container. The six handoff hashes matched after container replacement.
+
+The [keyboard-only check](#keyboard-only-investigation) added three Chromium scenarios. On the original build the desktop run passed and both narrow runs failed on focus after **Inbox**. After the fix all 26 scenarios passed locally and in the read-only Docker container. Nine handoff hashes matched after container replacement. All 62 Python tests, Ruff, Prettier, TypeScript and the production build passed.
 
 Resolve the exact tip with `git ls-remote origin refs/heads/work/case-ledger` and compare to `git rev-parse HEAD` before resuming. The next open question is whether a reader can interpret a correction without help. Use the exercise above if a participant is available. For the trace-only task, omit the service name and ask which service owns the receipt. Defer further controls until there is evidence of where someone gets stuck.

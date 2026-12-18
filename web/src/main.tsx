@@ -396,6 +396,23 @@ function App() {
     : !compact
       ? data?.[0]?.id
       : undefined;
+  const compactCase = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    // The narrow layout unmounts the queue while a case is open. Restore
+    // its link only on return, never on initial load or a late search result.
+    const previous = compactCase.current;
+    compactCase.current = compact ? active : undefined;
+    if (
+      compact &&
+      previous &&
+      !active &&
+      document.activeElement === document.body
+    ) {
+      document
+        .querySelector<HTMLAnchorElement>(`.ticket[href="#${previous}"]`)
+        ?.focus();
+    }
+  }, [active, compact]);
   return (
     <div className="shell">
       {(!compact || !active) && (

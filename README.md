@@ -107,6 +107,8 @@ npm test
 
 For system Chromium, skip the browser install and run `CHROMIUM_PATH=/usr/bin/chromium npm test`. Playwright starts a fresh FastAPI process on loopback port 8110 with a temporary database. It opens the production UI, records findings, reloads and compares the UTF-8 bytes of the preview text with the downloaded files for demo and manual cases. A second tab changes a case between preview and download. Checks include keyboard navigation, automated accessibility scans, empty search, failed requests, 320 px width and 320 px landscape height.
 
+To repeat the [keyboard-only investigation](docs/PRODUCT.md#keyboard-only-investigation), run `npm test -- keyboard.spec` from `web` with the same Chromium setup. On narrow screens, follow **Inbox** to return to the case link. Shift+Tab takes you back to search from the first result.
+
 For the [separate visual review](docs/DESIGN.md#repeat-the-review), run `LEDGER_REVIEW=1 npm test` from `web` with the same Chromium setup. This writes viewport screenshots to `web/test-results/`, checks six downloads against their previews and prints frame measurements. The [motion comparison](docs/DESIGN.md#citation-timing) explains how to repeat the test with the old animation as a control.
 
 To exercise the image after building it and installing the browser dependencies, run `tests/check-image.sh` at the repository root. Set `CHROMIUM_PATH` as above if using a system browser. The script uses a disposable volume and port 8110, runs the same browser suite, then replaces the container and compares SHA-256 hashes of demo and manual handoffs. Set `CONTAINER_ENGINE=podman` to select Podman.
