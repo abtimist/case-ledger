@@ -233,8 +233,12 @@ export function Investigation({
       ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id],
     );
   }
-  function locate(id: string, keepFilter = false) {
-    if (!keepFilter) setFilter({ source: "", trace: "" });
+  function locate(id: string, saved?: Evidence) {
+    // Citation jumps open the full timeline. Saves keep filters that still match.
+    setFilter(({ source, trace }) => ({
+      source: saved?.source === source ? source : "",
+      trace: saved?.trace === trace ? trace : "",
+    }));
     setHighlight(id);
   }
   function startCorrection(event: Evidence) {
@@ -260,7 +264,10 @@ export function Investigation({
         onChange(next);
         setSavedEvent(id + " saved");
         setLastFinding(undefined);
-        locate(id);
+        locate(
+          id,
+          next.events.find((event) => event.id === id),
+        );
       }}
     />
   );
@@ -305,7 +312,7 @@ export function Investigation({
                 onChange(next);
                 setLastFinding(undefined);
                 setSavedEvent("Correction saved for " + id);
-                locate(id, true);
+                locate(id, correcting);
               }}
             />
           )}

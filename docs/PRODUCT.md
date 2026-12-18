@@ -41,6 +41,21 @@ Opening the dialog reads one complete Markdown response. The browser displays th
 
 Keyboard checks cover opening, scrolling the preview with Page Down, reaching the download by Tab, retrying and returning focus by Escape or **Back to case**. A delayed read shows preparation status. A 503, partial response, empty file or HTML response offers no download. The 320 px light theme check uses reduced motion and rotates to a 690 × 320 viewport. Calculated WCAG contrast for the Markdown text is 16.72 to 1 in dark mode and 16.05 to 1 in light mode. The corresponding error text ratios are 8.22 and 6.46 to 1.
 
+## Recovering an evidence entry
+
+**Automated browser check, 18 December 2026.** Starting at [d362dce](https://github.com/abtimist/case-ledger/tree/d362dce04a7f00f367f54806b7fd2780be4a3662), create a local dispatch case with a ticket and a worker event on `batch-27` and another worker event on `batch-63`. Save a finding citing the ticket, check the two related events, follow `batch-27`, filter to **Worker** and group by source. Add a worker completion with a title, UTC time including seconds, multiline evidence and a trace ID. Repeat on a fresh SQLite file at 320 × 700 and 1440 × 900.
+
+| Step | Expected | Baseline | Revised |
+| --- | --- | --- | --- |
+| Enter `batch 27` and submit | Focus the invalid trace, explain the format and send no request | Chromium focused Trace ID and blocked submission. At 320 px the sticky footer covered 21 px of the input. The associated hint omitted the format rules. | The hint lists valid characters and ended 12 px above the footer at 320 px. Zero submissions. |
+| Correct to `batch-27`, simulate HTTP 503 before forwarding | Keep the five values and return focus to Save evidence | All five retained. Retry alert visible, three stored events. | Same |
+| Forward the retry, then drop the real 201 acknowledgment | Keep the same draft and allow another keyboard retry | All five retained. Save focused, four stored events. | Same |
+| Press Enter again | Reuse the request ID and show the stored completion in context | HTTP 200 returned the original event. Both filters cleared, exposing all four events. | Same event and HTTP 200. Both filters stayed active. Only the two matching worker entries appeared. |
+
+The first check exercised native validation. Playwright simulated the two failures on loopback. In both builds, all three valid requests had identical bodies and keys. Each case retained its URL, grouping, existing finding link and both checked citations. Reloading showed four events and the preview matched the download byte for byte. SQLite checks found one completion and one matching receipt per case, with no foreign key violations. No draft storage was added.
+
+With the revised form, Tab and invalid submission kept the input and hint clear of the footer at 320 × 568, 320 × 700, 390 × 844, 667 × 375 and 1440 × 900. At the two main widths, saves matching only the trace, only the source or neither cleared only the incompatible filters. These are Chromium checks with synthetic data. Physical phone keyboards and screen reader speech remain untested. The [browser regressions](../web/e2e/demo.spec.ts) exercise the two failure paths at 320 and 1440 px.
+
 ## What informed the design
 
 | Primary reference | Decision for this task |
@@ -156,5 +171,7 @@ The interface checkpoint on 18 December 2026 passed 59 Python tests, Ruff, Prett
 The ivory journal passed 59 Python tests, Ruff, Prettier, TypeScript and the production build. All 21 browser scenarios passed locally and again in the read-only Docker image. All six handoff hashes survived replacement. The browser checked contrast at widths from 320 to 1440 px, both themes, reload behavior, focus and reduced motion. See the [interface review](DESIGN.md) for the test boundaries.
 
 The [Markdown reader check](#reading-a-handoff-without-the-app) passed 62 Python tests, Ruff, Prettier, TypeScript and the production build. All 21 Chromium scenarios passed locally and in read-only Docker. They include opposing observations at 320 and 1440 px, exact preview bytes across a second tab’s correction and both timing labels after reload. Six handoff hashes matched after replacing the container. A separate keyboard run recreated PX-41 from scratch at 390 px in Docker. Only recording timestamps differed from the revised example. Human interpretation remains untested.
+
+The [evidence recovery check](#recovering-an-evidence-entry) passed 62 Python tests, Ruff, Prettier, TypeScript and the production build. All 21 Chromium scenarios passed locally and on the read-only Docker image. Six handoff hashes matched across container replacement. Each retried entry appeared exactly once in the two manual evidence handoffs.
 
 Resolve the exact tip with `git ls-remote origin refs/heads/work/case-ledger` and compare to `git rev-parse HEAD` before resuming. The next open question is whether a reader can interpret a correction without help. Use the exercise above if a participant is available. For the trace-only task, omit the service name and ask which service owns the receipt. Defer further controls until there is evidence of where someone gets stuck.

@@ -1187,6 +1187,10 @@ nav section + section {
 .intake input {
   min-width: 0;
 }
+.intake input[name="trace"] {
+  /* Leave room for the format hint and sticky save bar on keyboard focus. */
+  scroll-margin-block-end: 10rem;
+}
 .intake p {
   font-size: 13px;
   line-height: 1.5;

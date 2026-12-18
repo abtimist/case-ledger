@@ -24,6 +24,8 @@ Case ID, title, service and priority accept partial, case-insensitive searches. 
 
 Choose **New case** from the inbox. Enter a title, impact summary and priority. Optionally name the service and ask a yes/no question. Select **Add evidence**, enter the event time in UTC and paste up to 2,000 characters of plain text. Reuse a trace ID to connect related events across sources. Select at least one event and save an observation or unverified hypothesis.
 
+If the app can’t verify a save, leave the form open and choose **Save evidence** again without editing. The retry uses the same request ID, so a missing acknowledgment won’t create a second event. Closing the form or reloading discards the draft. After a save, each filter stays active if the new event matches it. Checked citations stay selected.
+
 When **Finding saved** appears, choose **Preview handoff** in the top bar. Inspect the Markdown, including the evidence behind each citation. **Download Markdown** saves the exact file you reviewed, even if a second tab has since added a finding. To include later changes, close the preview and open it again. Reload the workspace to refresh the timeline and findings from another tab.
 
 The **Local cases** and **Demo cases** sections share one server-side SQLite database. A local case is visible to anyone who can reach that instance. There is no sign-in, encryption provided by the app, redaction or deletion workflow. Use a private loopback instance and **synthetic, non-sensitive text only**. Saved evidence is append-only. Exports include every event, even if the timeline is filtered. Review entries before saving or sharing a file.

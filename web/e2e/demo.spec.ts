@@ -286,9 +286,82 @@ test("Retry after a lost acknowledgment without duplicating a finding", async ({
   await expect(page.getByText(note)).toHaveCount(1);
 });
 
+function evidenceDraft(page: Page) {
+  return page
+    .getByRole("dialog")
+    .locator("form")
+    .evaluate((form) =>
+      Object.fromEntries(new FormData(form as HTMLFormElement)),
+    );
+}
+
+async function retryEvidence(page: Page, ref: string) {
+  const url = page.url();
+  const trace = "batch-4";
+  const citation = page.getByLabel("Cite " + ref);
+  await citation.press("Space");
+  await page
+    .getByRole("button", { name: "Follow " + trace + " from " + ref })
+    .press("Enter");
+  const filter = page.getByLabel("Filter by source");
+  await filter.selectOption("Ticket");
+  await page.getByRole("button", { name: "Add evidence" }).press("Enter");
+  const dialog = page.getByRole("dialog");
+  const title = "Request acknowledged";
+  await dialog.getByLabel("Event title").fill(title);
+  await dialog.getByLabel("Source").selectOption("Ticket");
+  await dialog.getByLabel("Event time (UTC)").fill("2026-05-12T10:25:41");
+  await dialog.getByLabel("Evidence text").fill("  Batch 4\nAcknowledged.");
+  await dialog.getByLabel(/Trace ID/).fill(trace);
+  const values = await evidenceDraft(page);
+  const keys: string[] = [];
+  let savedId = "";
+  await page.route("**/events", async (route) => {
+    keys.push(route.request().headers()["idempotency-key"]);
+    if (keys.length === 1) {
+      // Commit the real entry, then drop the response before it reaches the UI.
+      const response = await route.fetch();
+      expect(response.status()).toBe(201);
+      savedId = (await response.json()).event_id;
+      await route.abort();
+    } else await route.continue();
+  });
+  const save = dialog.getByRole("button", { name: "Save evidence" });
+  await page.keyboard.press("Tab");
+  await expect(save).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Retry without changing",
+  );
+  await expect(save).toBeFocused();
+  expect(await evidenceDraft(page)).toEqual(values);
+  const replay = page.waitForResponse("**/events");
+  await page.keyboard.press("Enter");
+  expect((await replay).status()).toBe(200);
+  await expect(dialog).toBeHidden();
+  expect(keys[0]).toBeTruthy();
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).toBe(keys[0]);
+  expect(page.url()).toBe(url);
+  await expect(page.locator("#" + savedId)).toBeFocused();
+  await expect(filter).toHaveValue("Ticket");
+  await expect(page.locator(".related code")).toHaveText(trace);
+  await expect(citation).toBeChecked();
+  await expect(page.locator(".event")).toHaveCount(2);
+  await page.getByRole("button", { name: "Show " + ref }).press("Enter");
+  await expect(page.locator("#" + ref)).toBeFocused();
+  await expect(citation).toBeChecked();
+  await page.reload();
+  await expect(page.locator(".event")).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: title })).toHaveCount(1);
+  await expect(page.locator("#" + savedId)).toContainText(title);
+}
+
 for (const width of [1440, 320]) {
   test(
-    "Start a local case and cite manual evidence at " + width + "px",
+    "Start a local case, retry manual evidence and keep citations at " +
+      width +
+      "px",
     async ({ page }) => {
       const external: string[] = [];
       page.on("request", (r) => {
@@ -326,10 +399,26 @@ for (const width of [1440, 320]) {
       const text = dialog.getByLabel("Evidence text");
       const raw = "  worker 42 · résumé Δ\n<tag>\n" + "a".repeat(160);
       await text.fill(raw);
-      await dialog.getByLabel(/Trace ID/).fill("a b");
-      await dialog.getByText("Save evidence").click();
-      await expect(dialog.getByLabel(/Trace ID/)).toBeFocused();
-      await dialog.getByLabel(/Trace ID/).fill("batch-4");
+      const trace = dialog.getByLabel(/Trace ID/);
+      const save = dialog.getByRole("button", { name: "Save evidence" });
+      await trace.fill("batch 4");
+      const invalid = await evidenceDraft(page);
+      await save.press("Enter");
+      await expect(trace).toBeFocused();
+      expect(await evidenceDraft(page)).toEqual(invalid);
+      expect(
+        await trace.evaluate(
+          (el) => (el as HTMLInputElement).validity.patternMismatch,
+        ),
+      ).toBe(true);
+      const footer = await dialog.locator("footer").boundingBox();
+      for (const part of [trace, dialog.locator("#trace-tip")]) {
+        const box = await part.boundingBox();
+        expect(box!.y + box!.height).toBeLessThanOrEqual(footer!.y);
+      }
+      await expect(trace).toHaveAccessibleDescription(/hyphens/);
+      await trace.fill("batch-4");
+      const valid = await evidenceDraft(page);
       await accessibility(page);
       expect(
         await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
@@ -337,10 +426,11 @@ for (const width of [1440, 320]) {
       await page.route("**/events", (route) => route.fulfill({ status: 503 }), {
         times: 1,
       });
-      await dialog.getByText("Save evidence").click();
+      await save.press("Enter");
       await expect(dialog.getByRole("alert")).toContainText("Retry");
-      await expect(text).toHaveValue(raw);
-      await dialog.getByText("Save evidence").click();
+      await expect(save).toBeFocused();
+      expect(await evidenceDraft(page)).toEqual(valid);
+      await page.keyboard.press("Enter");
       await expect(
         page.getByRole("heading", { name: "Run started" }),
       ).toBeVisible();
@@ -383,6 +473,8 @@ for (const width of [1440, 320]) {
       expect(markdown).toContain("    <tag>");
       expect(markdown).toContain("2026-05-12T10:20:33Z");
       expect(markdown).not.toContain("Synthetic investigation");
+      await page.keyboard.press("Escape");
+      await retryEvidence(page, ref);
       expect(external).toEqual([]);
     },
   );

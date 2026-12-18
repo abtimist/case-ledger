@@ -61,6 +61,8 @@ for case_id in ["CL-2048", *sorted(local)]:
             assert b"Northwind Supply" not in content
         else:
             assert b"Request entered the queue." in content
+            if local[case_id].startswith("Report late "):
+                assert content.count(b"**Request acknowledged**") == 1
     else:
         assert b"[E104](#e104)" in content
     print(case_id, hashlib.sha256(content).hexdigest())

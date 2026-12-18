@@ -117,7 +117,10 @@ function EvidenceFields() {
           aria-describedby="trace-tip"
         />
       </label>
-      <p id="trace-tip">Use the same ID on related events to link them.</p>
+      <p id="trace-tip">
+        Use letters, digits, periods, underscores or hyphens. Reuse an ID to
+        link events.
+      </p>
     </>
   );
 }
