@@ -194,6 +194,14 @@ function Editor({
   );
 }
 
+type CitationVisit = {
+  id: string;
+  button: HTMLButtonElement;
+  filter: { source: string; trace: string };
+  pageTop: number;
+  notesTop: number;
+};
+
 export function Investigation({
   item,
   onChange,
@@ -210,10 +218,23 @@ export function Investigation({
   const [selected, setSelected] = useState<string[]>([]);
   const [editor, setEditor] = useState<{ lead: Lead | null } | null>(null);
   const [highlight, setHighlight] = useState("");
+  const [visit, setVisit] = useState<CitationVisit>();
+  const returning = useRef<CitationVisit | null>(null);
 
   useLayoutEffect(() => {
+    setVisit(undefined);
     if (selection) setFilter({ source: "", trace: selection.trace });
   }, [selection]);
+
+  useLayoutEffect(() => {
+    // Restore both scroll containers after the filtered rows are back in the DOM.
+    const origin = returning.current;
+    if (!origin) return;
+    returning.current = null;
+    origin.button.focus({ preventScroll: true });
+    origin.button.closest("aside")!.scrollTop = origin.notesTop;
+    window.scrollTo(0, origin.pageTop);
+  }, [visit]);
 
   // Wait for the dialog to close and any filtered-out evidence to be rendered.
   useLayoutEffect(() => {
@@ -233,13 +254,33 @@ export function Investigation({
       ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id],
     );
   }
-  function locate(id: string, saved?: Evidence) {
-    // Citation jumps open the full timeline. Saves keep filters that still match.
+  function locate(id: string, destination?: Evidence) {
+    // Only relax a filter if it would hide the destination.
     setFilter(({ source, trace }) => ({
-      source: saved?.source === source ? source : "",
-      trace: saved?.trace === trace ? trace : "",
+      source: destination?.source === source ? source : "",
+      trace: destination?.trace === trace ? trace : "",
     }));
     setHighlight(id);
+  }
+  function showCitation(id: string, button: HTMLButtonElement) {
+    setVisit({
+      id,
+      button,
+      filter: visit?.filter ?? filter,
+      pageTop: window.scrollY,
+      notesTop: button.closest("aside")!.scrollTop,
+    });
+    locate(
+      id,
+      item.events.find((event) => event.id === id),
+    );
+  }
+  function backToFinding() {
+    if (!visit) return;
+    returning.current = visit;
+    setFilter(visit.filter);
+    setHighlight("");
+    setVisit(undefined);
   }
   function startCorrection(event: Evidence) {
     // Let the status region announce a second save against the same ID.
@@ -248,6 +289,7 @@ export function Investigation({
   }
   function saved(next: Case) {
     onChange(next);
+    setVisit(undefined);
     setEditor(null);
     setSelected([]);
     setLastFinding(next.findings[0].id);
@@ -261,6 +303,7 @@ export function Investigation({
       close={() => setAdding(false)}
       created={(next, id) => {
         setAdding(false);
+        setVisit(undefined);
         onChange(next);
         setSavedEvent(id + " saved");
         setLastFinding(undefined);
@@ -309,6 +352,7 @@ export function Investigation({
               close={() => setCorrecting(undefined)}
               created={(next, id) => {
                 setCorrecting(undefined);
+                setVisit(undefined);
                 onChange(next);
                 setLastFinding(undefined);
                 setSavedEvent("Correction saved for " + id);
@@ -334,7 +378,12 @@ export function Investigation({
         <Timeline
           all={item.events}
           filter={filter}
-          setFilter={setFilter}
+          setFilter={(next) => {
+            setVisit(undefined);
+            setFilter(next);
+          }}
+          citationId={visit?.id}
+          backToFinding={backToFinding}
           selected={selected}
           onToggle={toggle}
           highlight={highlight}
@@ -450,7 +499,7 @@ export function Investigation({
                   {f.event_ids.map((id) => (
                     <button
                       key={id}
-                      onClick={() => locate(id)}
+                      onClick={(event) => showCitation(id, event.currentTarget)}
                       aria-label={
                         "Show " +
                         id +

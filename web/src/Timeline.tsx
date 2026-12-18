@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
+  CornerUpLeft,
   CreditCard,
   Globe,
   Group,
@@ -103,6 +104,8 @@ export function Timeline({
   onToggle,
   highlight,
   clearHighlight,
+  citationId,
+  backToFinding,
   onCorrect,
 }: {
   all: Evidence[];
@@ -112,6 +115,8 @@ export function Timeline({
   onToggle: (id: string) => void;
   highlight: string;
   clearHighlight: () => void;
+  citationId?: string;
+  backToFinding: () => void;
   onCorrect?: (event: Evidence) => void;
 }) {
   const [grouped, setGrouped] = useState(false);
@@ -207,6 +212,10 @@ export function Timeline({
                     (highlight === e.id ? " highlight" : "")
                   }
                   onBlur={clearHighlight}
+                  onKeyDown={(key) => {
+                    if (e.id === citationId && key.key === "Escape")
+                      backToFinding();
+                  }}
                 >
                   <div className="event-meta">
                     {!e.corrections.length && (
@@ -221,6 +230,16 @@ export function Timeline({
                   </span>
                   <b className="source">{e.source}</b>
                   <div className="event-body">
+                    {e.id === citationId && (
+                      <button
+                        className="back-finding"
+                        aria-keyshortcuts="Escape"
+                        onClick={backToFinding}
+                      >
+                        <CornerUpLeft />
+                        Back to finding
+                      </button>
+                    )}
                     <Corrections event={e} />
                     <h3>{e.title}</h3>
                     <p>{e.detail}</p>

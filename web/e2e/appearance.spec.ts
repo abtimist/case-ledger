@@ -219,6 +219,70 @@ for (const theme of ["light", "dark"] as const) {
   );
 }
 
+for (const width of [390, 1440]) {
+  test(
+    "Return to the exact finding and filtered evidence at " + width + "px",
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await page.route("**/api/cases/CL-2048", async (route) => {
+        const item: Case = await (await route.fetch()).json();
+        // Several findings cite the same event. The origin can be below the fold.
+        item.findings = Array.from({ length: 8 }, (_, id) => ({
+          id,
+          kind: "Observation",
+          note: "Checkout review " + id,
+          event_ids: ["E101", "E104"],
+          review: null,
+          next_step: "",
+        }));
+        await route.fulfill({ json: item });
+      });
+      await page.goto("/#CL-2048");
+      await page.getByLabel("Follow req-71a from E101").press("Enter");
+      const checked = page.getByLabel("Cite E102");
+      await checked.press("Space");
+      const source = page.getByLabel("Filter by source");
+      await source.selectOption("Payments");
+      const group = page.getByLabel("Group by source");
+      await group.press("Enter");
+      const position = () =>
+        page.evaluate(() => [
+          window.scrollY,
+          document.querySelector(".notes")!.scrollTop,
+        ]);
+      for (const id of ["E101", "E104"]) {
+        const origin = page.getByLabel("Show " + id).last();
+        await origin.focus();
+        const before = await position();
+        await page.keyboard.press("Enter");
+        const target = page.locator("#" + id);
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+        if (id === "E101") {
+          await expect(page.locator(".related code")).toHaveText("req-71a");
+          await page.keyboard.press("Escape");
+        } else {
+          // E104 is outside both the selected source and trace.
+          await expect(page.locator(".related")).toHaveCount(0);
+          await page.keyboard.press("Tab");
+          await expect(
+            page.getByRole("button", { name: "Back to finding" }),
+          ).toBeFocused();
+          await page.keyboard.press("Enter");
+        }
+        await expect(origin).toBeFocused();
+        await expect(origin).toBeInViewport();
+        await expect(source).toHaveValue("Payments");
+        await expect(page.locator(".related code")).toHaveText("req-71a");
+        await expect(group).toHaveAttribute("aria-pressed", "true");
+        await expect(checked).toBeChecked();
+        await expect(page.locator(".event")).toHaveCount(1);
+        expect(await position()).toEqual(before);
+      }
+    },
+  );
+}
+
 test("Clearing a trace cannot steal the next keyboard focus on a later frame", async ({
   page,
 }) => {

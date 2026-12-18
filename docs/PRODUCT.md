@@ -154,6 +154,23 @@ The selected cream and black direction makes the currently open case, primary ac
 
 The journal keeps a static destination marker and keyboard outline for everyone. The [interleaved comparison](DESIGN.md#interleaved-comparison) tests whether the scale animation explains the earlier frame gaps. No human test has established that animation helps the reader orient themselves. Intake, exact trace lookup, corrections, assessment rules, schema and Markdown generation stay unchanged.
 
+## Returning from a citation
+
+An investigator following a finding needs to read the cited event even when a filter hides it. The jump now relaxes only filters that exclude that event. **Back to finding** or Escape inside the event restores the previous filters, the exact citation button and both page and findings scroll positions. A deliberate source or trace change starts a new view. No navigation history is stored on disk.
+
+### Crowded timeline check
+
+In a disposable copy of the [review exercise](#repeat-the-exercise-without-a-walkthrough), add 200 events before the 48 events in CL-2060 and 52 after them. Alternate Log and Worker entries titled “Carrier accepted the order” with traces cycling from `dispatch-270` through `dispatch-274`. The original E550 is row 246, a Log entry for order 27 at 09:14:00 UTC on 12 May 2026.
+
+Search the inbox for `dispatch-27`, open CL-2060, check E545, filter to Worker and group by source. From this one-row view activate **Show E550**.
+
+| Headless Chromium, reduced motion | On opening the citation | After Escape |
+| --- | --- | --- |
+| `bbceb5d` at 390 and 1440 px | E550 focused, both filters lost, 300 rows | Focus stayed on E550. Page scroll stayed at 23,970 and 24,086 px respectively. |
+| With return navigation, same widths | E550 focused and fully visible, three rows on the original trace | One Worker row, E545 still checked, grouping and case link intact. Focus returned to **Show E550** at the original scroll offsets of 269 and 0 px. |
+
+At 320, 390 and 1440 px all nine combinations of Escape, clicking **Back to finding** and pressing Tab then Enter restored the starting state. The 320 px run started and ended at 252 px. A separate Playwright regression at 390 and 1440 px uses repeated citations across eight findings and checks an event outside both filters. These are automated navigation checks on synthetic data. They do not measure human task time or physical phone behavior.
+
 ## Resume checkpoint
 
 The local intake change at `ec40759` added migration 005. It separates local and demo cases, records event time and entry time, and deduplicates retries. That checkpoint passed 41 Python tests and 9 Playwright tests.
@@ -173,5 +190,7 @@ The ivory journal passed 59 Python tests, Ruff, Prettier, TypeScript and the pro
 The [Markdown reader check](#reading-a-handoff-without-the-app) passed 62 Python tests, Ruff, Prettier, TypeScript and the production build. All 21 Chromium scenarios passed locally and in read-only Docker. They include opposing observations at 320 and 1440 px, exact preview bytes across a second tab’s correction and both timing labels after reload. Six handoff hashes matched after replacing the container. A separate keyboard run recreated PX-41 from scratch at 390 px in Docker. Only recording timestamps differed from the revised example. Human interpretation remains untested.
 
 The [evidence recovery check](#recovering-an-evidence-entry) passed 62 Python tests, Ruff, Prettier, TypeScript and the production build. All 21 Chromium scenarios passed locally and on the read-only Docker image. Six handoff hashes matched across container replacement. Each retried entry appeared exactly once in the two manual evidence handoffs.
+
+The [citation return check](#returning-from-a-citation) passed 62 Python tests, Ruff, Prettier, TypeScript and the production build. All 23 Chromium scenarios passed locally and again in the read-only, non-root Docker container. All six Markdown handoff hashes matched after replacing the container with the same SQLite volume.
 
 Resolve the exact tip with `git ls-remote origin refs/heads/work/case-ledger` and compare to `git rev-parse HEAD` before resuming. The next open question is whether a reader can interpret a correction without help. Use the exercise above if a participant is available. For the trace-only task, omit the service name and ask which service owns the receipt. Defer further controls until there is evidence of where someone gets stuck.
