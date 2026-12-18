@@ -193,7 +193,11 @@ function Editor({
   );
 }
 
-export function Investigation({ item, onChange }: Props) {
+export function Investigation({
+  item,
+  onChange,
+  selection,
+}: Props & { selection?: { trace: string } }) {
   const [adding, setAdding] = useState(false);
   const [correcting, setCorrecting] = useState<Evidence>();
   const correctedIds = new Set(
@@ -205,6 +209,10 @@ export function Investigation({ item, onChange }: Props) {
   const [selected, setSelected] = useState<string[]>([]);
   const [editor, setEditor] = useState<{ lead: Lead | null } | null>(null);
   const [highlight, setHighlight] = useState("");
+
+  useLayoutEffect(() => {
+    if (selection) setFilter({ source: "", trace: selection.trace });
+  }, [selection]);
 
   // Wait for the dialog to close and any filtered-out evidence to be rendered.
   useLayoutEffect(() => {

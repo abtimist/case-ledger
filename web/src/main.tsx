@@ -13,7 +13,13 @@ import {
   Search,
   TriangleAlert,
 } from "lucide-react";
-import { endpoint, useResource, type Ticket, type Case } from "./data";
+import {
+  endpoint,
+  useResource,
+  useTraceMatches,
+  type Ticket,
+  type Case,
+} from "./data";
 import { Handoff } from "./Handoff";
 import { Intake } from "./Intake";
 import { Investigation } from "./Investigation";
@@ -82,19 +88,34 @@ function Priority({ value }: { value: Ticket["priority"] }) {
 function Queue({
   tickets,
   active,
+  lookup,
+  search,
+  setSearch,
+  select,
   created,
 }: {
   tickets: Ticket[];
   active?: string;
+  lookup: ReturnType<typeof useTraceMatches>;
+  search: string;
+  setSearch: (query: string) => void;
+  select: (id: string, trace: string) => void;
   created: (item: Case) => void;
 }) {
   const [creating, setCreating] = useState(false);
-  const [search, setSearch] = useState("");
-  const visible = tickets.filter((t) =>
-    [t.account, t.title, t.id, t.priority]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
+  const searchField = useRef<HTMLInputElement>(null);
+  const query = search.trim();
+  const { counts, pending, failed, retry } = lookup;
+  const matches = Object.keys(counts).length;
+  const missing =
+    matches > tickets.filter((ticket) => counts[ticket.id]).length;
+  const visible = tickets.filter(
+    (t) =>
+      counts[t.id] ||
+      [t.account, t.title, t.id, t.priority]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase()),
   );
   return (
     <nav aria-label="Case inbox">
@@ -110,18 +131,60 @@ function Queue({
       <label className="search row">
         <Search size={16} />
         <input
+          ref={searchField}
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          aria-label="Search cases"
-          placeholder="Search cases…"
+          aria-label="Search cases or exact trace ID"
+          placeholder="Case or exact trace ID"
+          autoComplete="off"
+          spellCheck={false}
         />
       </label>
-      {!visible.length && (
+      <div role="status" className="lookup-status">
+        {pending
+          ? "Checking trace ID…"
+          : matches > 1
+            ? "This trace ID appears in " +
+              matches +
+              " cases. Review each separately."
+            : matches === 1
+              ? "Exact trace match in one case"
+              : query && !visible.length && !failed
+                ? "No matching cases"
+                : null}
+      </div>
+      {missing && (
+        <p className="lookup-status">
+          Reload the inbox to see new cases saved in another tab.
+        </p>
+      )}
+      {failed && (
+        <div className="lookup-error">
+          <p role="alert">Trace lookup failed. Case search still works.</p>
+          <button
+            onClick={() => {
+              searchField.current?.focus();
+              retry();
+            }}
+          >
+            Retry lookup
+          </button>
+        </div>
+      )}
+      {!visible.length && !pending && !failed && !matches && (
         <div className="empty">
-          {tickets.length ? "No matching cases" : "Your inbox is empty"}
+          {!query && "Your inbox is empty"}
+          {query && <p>Trace IDs must match exactly, including case.</p>}
           {search && (
-            <button onClick={() => setSearch("")}>Clear search</button>
+            <button
+              onClick={() => {
+                setSearch("");
+                searchField.current?.focus();
+              }}
+            >
+              Clear search
+            </button>
           )}
         </div>
       )}
@@ -148,6 +211,15 @@ function Queue({
               <a
                 key={t.id}
                 href={"#" + t.id}
+                onClick={(event) => {
+                  if (
+                    !event.ctrlKey &&
+                    !event.metaKey &&
+                    !event.shiftKey &&
+                    !event.altKey
+                  )
+                    select(t.id, counts[t.id] ? query : "");
+                }}
                 aria-current={active === t.id ? "page" : undefined}
                 className="ticket"
               >
@@ -157,6 +229,12 @@ function Queue({
                 </span>
                 <strong>{t.title}</strong>
                 <span>{t.account}</span>
+                {!!counts[t.id] && (
+                  <span className="trace-match">
+                    Trace <code>{query}</code> · {counts[t.id]}{" "}
+                    {counts[t.id] === 1 ? "event" : "events"}
+                  </span>
+                )}
               </a>
             ))}
           </section>
@@ -166,7 +244,18 @@ function Queue({
   );
 }
 
-function CaseView({ id, compact }: { id: string; compact: boolean }) {
+type Selection = { id: string; trace: string };
+function CaseView({
+  id,
+  compact,
+  selection,
+  refreshTrace,
+}: {
+  id: string;
+  compact: boolean;
+  selection?: Selection;
+  refreshTrace: () => void;
+}) {
   const {
     data: item,
     failed,
@@ -177,11 +266,12 @@ function CaseView({ id, compact }: { id: string; compact: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     document.title = id + " • Case Ledger";
-    if (location.hash && item) heading.current?.focus({ preventScroll: true });
+    if ((location.hash || selection) && item)
+      heading.current?.focus({ preventScroll: true });
     return () => {
       document.title = "Case Ledger • Inbox";
     };
-  }, [id, !!item]);
+  }, [id, !!item, selection]);
   return (
     <main>
       <div className="toolbar row">
@@ -226,7 +316,14 @@ function CaseView({ id, compact }: { id: string; compact: boolean }) {
             </h1>
             <p>{item.summary}</p>
           </header>
-          <Investigation item={item} onChange={replace} />
+          <Investigation
+            item={item}
+            selection={selection}
+            onChange={(next) => {
+              replace(next);
+              if (item.events.length !== next.events.length) refreshTrace();
+            }}
+          />
         </>
       )}
     </main>
@@ -236,6 +333,9 @@ function CaseView({ id, compact }: { id: string; compact: boolean }) {
 function App() {
   const { data, failed, retry, replace } = useResource<Ticket[]>("/api/cases");
   const [hash, setHash] = useState(location.hash.slice(1));
+  const [search, setSearch] = useState("");
+  const lookup = useTraceMatches(search.trim());
+  const [selection, setSelection] = useState<Selection>();
   const [compact, setCompact] = useState(
     () => matchMedia("(max-width: 760px)").matches,
   );
@@ -245,7 +345,9 @@ function App() {
       setCompact(query.matches);
     }
     function navigate() {
-      setHash(location.hash.slice(1));
+      const id = location.hash.slice(1);
+      setHash(id);
+      setSelection((current) => (current?.id === id ? current : undefined));
       window.scrollTo(0, 0);
     }
     query.addEventListener("change", resize);
@@ -276,8 +378,15 @@ function App() {
           </div>
           {data ? (
             <Queue
+              lookup={lookup}
               tickets={data}
               active={active}
+              search={search}
+              setSearch={setSearch}
+              select={(id, trace) => {
+                setSelection({ id, trace });
+                window.scrollTo(0, 0);
+              }}
               created={(item) => {
                 replace([item, ...data.filter((t) => t.id !== item.id)]);
                 location.hash = item.id;
@@ -293,7 +402,15 @@ function App() {
           </div>
         </aside>
       )}
-      {active && <CaseView key={active} id={active} compact={compact} />}
+      {active && (
+        <CaseView
+          refreshTrace={lookup.retry}
+          key={active}
+          id={active}
+          compact={compact}
+          selection={selection?.id === active ? selection : undefined}
+        />
+      )}
     </div>
   );
 }

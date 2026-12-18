@@ -1233,3 +1233,24 @@ nav section + section {
 .refs .citation-note {
   font-size: 12px;
 }
+.lookup-status:not(:empty),
+.lookup-error {
+  font-size: 13px;
+  color: var(--sub);
+  margin: -5px 10px 10px;
+}
+.lookup-error p {
+  padding: 0 0 8px;
+}
+.trace-match {
+  display: block;
+  margin-top: 8px;
+  color: var(--mint);
+}
+.related {
+  flex-wrap: wrap;
+}
+.related code {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

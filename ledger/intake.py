@@ -41,11 +41,18 @@ class NewCase(PlainInput):
     question: str = Field(default="", max_length=200)
 
 
+TRACE_PATTERN = r"^[A-Za-z0-9._-]*$"
+
+
+class TraceLookup(PlainInput):
+    trace: str = Field(min_length=1, max_length=64, pattern=TRACE_PATTERN)
+
+
 class NewEvidence(PlainInput):
     source: Literal["Ticket", "Log", "API", "Gateway", "Payments", "Worker", "Note"]
     title: str = Field(min_length=1, max_length=120)
     detail: str = Field(min_length=1, max_length=2000)
-    trace: str = Field(default="", max_length=64, pattern=r"^[A-Za-z0-9._-]*$")
+    trace: str = Field(default="", max_length=64, pattern=TRACE_PATTERN)
     occurred_at: str = Field(
         pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
     )

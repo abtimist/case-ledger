@@ -74,3 +74,51 @@ export function useResource<T>(url: string | null) {
     },
   };
 }
+
+type TraceResult = {
+  query: string;
+  counts: Record<string, number>;
+  failed?: boolean;
+};
+
+export function useTraceMatches(query: string) {
+  const trace = /^[A-Za-z0-9._-]{1,64}$/.test(query) ? query : "";
+  const [result, setResult] = useState<TraceResult>();
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    setResult(undefined);
+    if (!trace) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/trace-matches", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ trace }),
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(8000),
+          ]),
+          cache: "no-store",
+        });
+        if (!response.ok) throw Error();
+        const counts = await response.json();
+        if (!controller.signal.aborted) setResult({ query: trace, counts });
+      } catch {
+        if (!controller.signal.aborted)
+          setResult({ query: trace, counts: {}, failed: true });
+      }
+    }, 180);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trace, attempt]);
+  const current = result?.query === trace ? result : undefined;
+  return {
+    counts: current?.counts ?? {},
+    pending: !!trace && !current,
+    failed: current?.failed,
+    retry: () => setAttempt((n) => n + 1),
+  };
+}

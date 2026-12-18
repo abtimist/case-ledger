@@ -55,6 +55,9 @@ for case_id in ["CL-2048", *sorted(local)]:
             assert b"**Latest correction**" in content
             assert content.count(b"**Earlier correction**") == 1
             assert b"**(see correction)**" in content
+        elif local[case_id] == "Outbound queue":
+            assert b"req-71a" in content and b"Queue clock corrected" in content
+            assert b"Northwind Supply" not in content
         else:
             assert b"Request entered the queue." in content
     else:

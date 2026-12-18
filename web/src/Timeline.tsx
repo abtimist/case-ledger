@@ -174,7 +174,9 @@ export function Timeline({
         <div className="row related">
           <Link2 size={15} />
           <code>{trace}</code>
-          <span>{related.length} linked</span>
+          <span>
+            {related.length === 1 ? "1 event" : related.length + " linked"}
+          </span>
           <button aria-label="Clear trace filter" onClick={() => follow("")}>
             <X />
             Clear

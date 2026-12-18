@@ -279,3 +279,41 @@ def test_invalid_correction_is_not_saved(client, change):
     payload = {"event_id": event, "note": "Typo"} | change
     assert post(client, payload, url + "/corrections").status_code == 422
     assert client.get(url).json()["events"][0]["corrections"] == []
+
+
+def test_trace_lookup_counts_exact_matches_per_case_after_restart(client, tmp_path):
+    first, second = [post(client, CASE).json()["id"] for _ in range(2)]
+    trace = "dispatch_27.X-1"
+    for case, token in [
+        (first, trace),
+        (second, trace),
+        (first, trace),
+        (second, "dispatchZ27.X-1"),
+        (second, trace.lower()),
+        (second, ""),
+    ]:
+        event = EVENT | {"trace": token, "detail": "Synthetic detail " + trace}
+        assert post(client, event, f"{INBOX}/{case}/events").status_code == 201
+    with TestClient(create_app(tmp_path / "intake.sqlite")) as reopened:
+
+        def lookup(term):
+            result = reopened.post("/api/trace-matches", json={"trace": term})
+            assert result.status_code == 200
+            assert result.headers["cache-control"] == "no-store"
+            return result.json()
+
+        assert lookup("  " + trace + " ") == {first: 2, second: 1}
+        assert lookup(trace.lower()) == {second: 1}
+        assert lookup("dispatch_27") == {}
+        assert lookup("dispatch_27.X-") == {}
+        assert lookup("req-71a") == {"CL-2048": 3}
+        assert trace not in reopened.get(INBOX).text
+        # With a production UI mounted, StaticFiles handles unknown GET routes.
+        assert reopened.get("/api/trace-matches").status_code in {404, 405}
+
+
+@pytest.mark.parametrize(
+    "trace", ["", "  ", "A" * 65, "req-%", "a b", "a\nb", "job/344", "a\u202eb"]
+)
+def test_reject_invalid_trace_lookup(client, trace):
+    assert client.post("/api/trace-matches", json={"trace": trace}).status_code == 422

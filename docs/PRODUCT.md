@@ -9,7 +9,7 @@
 | 1 | No entry point for a new investigation. Only five preselected cases could reach export. | Allow a local case and manual evidence. Keep demo events fixed. | Done. Create, cite, reload and export on narrow and wide Chromium. |
 | 2 | A save moved the phone viewport away from the export button. The only way to inspect the handoff was to download it. | Confirm the save and keep preview in reach. Download the same snapshot the engineer checked. | Done. Verified keyboard return, concurrent changes, failed reads and byte equality. |
 | 3 | A separate correction could disappear under a source filter. The handoff gave no warning beside the citation. | Append a dated note to the manual event. Flag affected citations and assessments while retaining the original. | Done. Checked a transposed time, concurrent preview, retry, migration and restart. |
-| 4 | A service name identified one of 20 same-title tickets. A trace alone found no cases. | Keep service search. Test how engineers find a trace before adding a search mode. | Synthetic baseline recorded below. Human feedback pending. |
+| 4 | A service name identified one of 20 same-title tickets. A trace alone found no cases. | Use the existing field for an exact trace lookup. Open the relevant events in the chosen case. | Done. Replayed the same 25-case fixture and tested repeated IDs. Human feedback pending. |
 
 ## Baseline lab run
 
@@ -78,7 +78,7 @@ The following reports suggest tasks to investigate. They describe other products
 | Priority | Workflow hypothesis | Baseline and decision rule |
 | --- | --- | --- |
 | 1 · Interpret a correction | A reader who sees a correction next to the cited event can distinguish the recorded assessment from what the corrected time implies. | A separate note disappeared under the Log filter. The linked note stayed visible. Before extending this design, test whether four of five readers independently identify both times, the missed cutoff and the unchanged finding within two minutes. |
-| 2 · Locate a known trace | When a service and trace are known, the existing finding citation and trace link may be enough to recover the three relevant events. | The first matching event was 37th of 48. Test whether four of five engineers can identify exactly the three events in 60 seconds. If they struggle to reach the first match, test direct trace lookup next. |
+| 2 · Locate a known trace | An engineer starting with a trace ID alone can locate its events through the inbox. | Direct lookup works in the synthetic exercise below. Test whether four of five engineers can identify exactly the three events in 60 seconds without a service name or walkthrough. |
 | 3 · Choose among similar tickets | A distinctive service name may be enough to pick the right case without extra filters. | A title search returned 20 cases and a service search returned one. Keep the current search if four of five engineers open the right case first within 30 seconds. |
 
 ### Repeat the exercise without a walkthrough
@@ -91,6 +91,21 @@ Time case selection and trace identification separately, starting the latter whe
 
 **Automated baseline, 18 December 2026.** Fresh Chromium runs at 390 × 844 and 1440 × 900 used 25 cases, including five demos. Inbox search for `dispatch-27` returned zero results because search covers case metadata. Inside Depot 12, matching events E541, E545 and E550 were at positions 37, 41 and 46. The first trace button’s top edge was 6,321 and 6,352 CSS pixels from the top of the initial viewport respectively. The finding’s E550 citation reached the original receipt. Following its trace isolated all three events. Saving a correction retained that filter, and each exact download included all 48 events and both times. These checks establish that the route works. They cannot establish whether someone would find it unaided.
 
+## Exact trace lookup
+
+Someone starting with just a trace ID had no case to open. [Grafana’s Tempo query guide](https://grafana.com/docs/grafana/latest/datasources/tempo/query-editor/) describes retrieving a trace from an identifier already present in a log or report. Case Ledger uses its existing search field. [W3C Trace Context](https://www.w3.org/TR/trace-context/#uniqueness-of-trace-id) recommends globally unique trace IDs. Manual labels like `dispatch-27` have no such guarantee. Each card shows its own match count. A shared label prompts separate review and establishes no relationship between cases.
+
+**Paired Chromium check, 18 December 2026.** Start `python -m tests.review` on the baseline `e5067c3` and again on this change. In each inbox, search for `Shipment missed pickup`, `Depot 12`, then `dispatch-27`. The first two queries returned 20 and one case respectively in both versions. For the trace query, open the result with Tab and Enter. On the baseline, a zero-result query required a fallback to the service name. The table measures the top edge of the first trace button in CSS pixels from the initial viewport top after opening the case, before scrolling.
+
+| Viewport | Baseline search | Exact lookup | First matching trace in the case |
+| --- | --- | --- | --- |
+| 390 × 844 | [0 results](audit/trace-before-390.png) | [1 case](audit/trace-after-390.png) | [6,321 px via service → 566 px via trace](audit/trace-after-opened-390.png) |
+| 1440 × 900 | [0 results](audit/trace-before-1440.png) | [1 case](audit/trace-after-1440.png) | [6,352 px via service → 543 px via trace](audit/trace-after-opened-1440.png) |
+
+At both widths CL-2060 opened with E541, E545 and E550 visible in the filtered timeline. Both downloaded handoffs matched the preview bytes and retained all 48 entries. In a separate 320 px check, one local event and three demo events used `req-71a`. Each result opened only its own matches. The local export retained its correction and its other event, with no demo evidence. These are automated checks of retrieval and layout. They provide no measure of human speed or comprehension.
+
+The lookup accepts the same 1–64 ASCII letters, digits, dots, hyphens and underscores as a populated trace field. Exact equality preserves case and treats underscores literally. The browser cancels superseded lookups and keeps ordinary case matches available on failure. The search field retains its value when returning to the inbox on a phone. A same-tab evidence save refreshes the result count.
+
 ## Resume checkpoint
 
 The local intake change at `ec40759` added migration 005. It separates local and demo cases, records event time and entry time, and deduplicates retries. That checkpoint passed 41 Python tests and 9 Playwright tests.
@@ -101,4 +116,6 @@ Migration 006 adds a case-scoped correction history. Verification covers opening
 
 On 18 December 2026, `python -m pytest -q` passed 50 tests. Ruff, Prettier and `npm run build` passed. `CHROMIUM_PATH=/usr/bin/chromium npm test` passed 13 Playwright tests in the production UI. `CHROMIUM_PATH=/usr/bin/chromium tests/check-image.sh` passed the same 13 against the Docker image. After container replacement the SHA-256 hashes matched for one demo and four local handoffs, including the two with correction histories.
 
-Resolve the exact tip with `git ls-remote origin refs/heads/work/case-ledger` and compare to `git rev-parse HEAD` before resuming. The larger inbox exercise is complete in Chromium. The next open question is whether a reader can interpret the correction without help. Use the exercise above if a participant is available. Defer new retrieval controls until there is evidence of where someone gets stuck.
+The trace lookup checkpoint passed 59 Python tests, Ruff, Prettier, the production build and 15 Chromium tests locally. The same 15 passed in the read-only Docker container. All six tested handoff hashes matched after container replacement. An additional upgrade check from schema 6 to 7 preserved a cited correction and returned the right case for its trace. SQLite used the `events_by_trace` covering index.
+
+Resolve the exact tip with `git ls-remote origin refs/heads/work/case-ledger` and compare to `git rev-parse HEAD` before resuming. The next open question is whether a reader can interpret a correction without help. Use the exercise above if a participant is available. For the trace-only task, omit the service name and ask which service owns the receipt. Defer further controls until there is evidence of where someone gets stuck.

@@ -664,3 +664,182 @@ for (const width of [320, 1440]) {
     },
   );
 }
+
+test("Exact trace lookup distinguishes case search, empty, failed and superseded requests", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const inbox = page.getByRole("navigation");
+  const search = inbox.getByRole("searchbox", { name: /exact trace ID/ });
+  const results = inbox.getByRole("link");
+  for (const q of ["cl-2047", "missing from CRM", "Fieldstone Labs"]) {
+    await search.fill(q);
+    await expect(results).toHaveCount(1);
+    await expect(results).toContainText("CL-2047");
+  }
+  for (const q of ["batch-1", "BATCH-19"]) {
+    await search.fill(q);
+    await expect(inbox.getByRole("status")).toHaveText("No matching cases");
+    await expect(results).toHaveCount(0);
+  }
+  await inbox.getByText("Clear search").press("Enter");
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("");
+  await page.route(
+    "**/api/trace-matches",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
+  await search.fill("CL-2047");
+  await expect(inbox.getByRole("alert")).toContainText("Trace lookup failed");
+  await expect(results).toContainText("CL-2047");
+  await inbox.getByText("Retry lookup").press("Enter");
+  await expect(search).toBeFocused();
+  await expect(inbox.getByRole("status")).toBeEmpty();
+  await expect(inbox.getByRole("alert")).toHaveCount(0);
+
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/api/trace-matches",
+    async (route) => {
+      await blocked;
+      await route.fulfill({ json: { "CL-2047": 5 } });
+    },
+    { times: 1 },
+  );
+  const slow = page.waitForRequest("**/api/trace-matches");
+  await search.fill("batch-19");
+  await slow;
+  await expect(inbox.getByRole("status")).toContainText("Checking");
+  await search.fill("  req-72b  ");
+  await expect(results).toContainText("Trace req-72b · 2 events");
+  release();
+  await expect(results).toHaveCount(1);
+  await expect(results).toContainText("CL-2048");
+  await page.keyboard.press("Tab");
+  await expect(results).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await expect(page.locator(".event")).toHaveCount(2);
+  await expect(page.locator(".event").first()).toHaveAttribute("id", "E104");
+  await page.getByLabel("Cite E104").press("Space");
+  await page.getByLabel("Clear trace filter").press("Enter");
+  await expect(page.locator(".event")).toHaveCount(6);
+  await results.press("Enter");
+  await expect(page.locator(".event")).toHaveCount(2);
+  await expect(page.getByLabel("Cite E104")).toBeChecked();
+  await expect(page).toHaveURL("/#CL-2048");
+  await noOverflow(page);
+});
+
+test("Reused trace IDs open separate cases with scoped evidence and complete handoffs at 320px", async ({
+  page,
+  request,
+}) => {
+  const post = async (path: string, data: object) => {
+    const response = await request.post("/api/cases" + path, {
+      data,
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+    });
+    expect(response.status()).toBe(201);
+    return response.json();
+  };
+  const { id } = await post("", {
+    title: "Outbound queue",
+    summary: "Synthetic queue",
+    priority: "P2",
+  });
+  const long = "T".repeat(64);
+  const original = {
+    title: "Delivery started",
+    source: "Log",
+    occurred_at: "2026-05-12T11:12:30Z",
+    detail: "Synthetic dispatch attempt",
+    trace: "req-71a",
+  };
+  const { event_id } = await post("/" + id + "/events", original);
+  await post("/" + id + "/events", {
+    ...original,
+    title: "Receipt filed",
+    trace: long,
+  });
+  await post("/" + id + "/findings", {
+    kind: "Observation",
+    note: "Dispatch logged.",
+    event_ids: [event_id],
+  });
+  await post("/" + id + "/corrections", {
+    event_id,
+    note: "Queue clock corrected to 11:21 UTC.",
+  });
+  const urls: string[] = [];
+  page.on("request", (r) => urls.push(r.url()));
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  const inbox = page.getByRole("navigation");
+  const search = inbox.getByRole("searchbox");
+  await search.fill("req-71a");
+  await expect(inbox.getByRole("status")).toContainText(
+    "2 cases. Review each separately",
+  );
+  await expect(inbox.getByRole("link")).toHaveCount(2);
+  const local = inbox.getByRole("link", { name: /Outbound queue/ });
+  const demo = inbox.getByRole("link", { name: /CL-2048/ });
+  await expect(local).toContainText("Trace req-71a · 1 event");
+  await expect(demo).toContainText("Trace req-71a · 3 events");
+  await expect(inbox).not.toContainText("Synthetic dispatch attempt");
+  await expect(inbox).not.toContainText("Queue clock corrected");
+  await noOverflow(page);
+  await accessibility(page);
+  await search.press("Tab");
+  await expect(local).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/#" + id);
+  await expect(page.locator(".event")).toHaveCount(1);
+  await expect(page.locator(".event")).toContainText("Queue clock corrected");
+  await expect(page.locator(".event")).toHaveAttribute("id", event_id);
+  await expect(page.locator(".event")).toContainText(
+    "Synthetic dispatch attempt",
+  );
+  const snapshot = await openPreview(page);
+  const content = await exactDownload(page, snapshot);
+  expect(content).toContain("Queue clock corrected");
+  expect(content).toContain("Receipt filed");
+  expect(content).not.toContain("Northwind Supply");
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Inbox" }).press("Enter");
+  await expect(search).toHaveValue("req-71a");
+  await demo.press("Enter");
+  await expect(page.locator(".event")).toHaveCount(3);
+  await expect(page.locator(".event").first()).toHaveAttribute("id", "E101");
+  await expect(page.getByRole("main")).not.toContainText(
+    "Synthetic dispatch attempt",
+  );
+  await page.getByRole("link", { name: "Inbox" }).press("Enter");
+  await search.fill(long);
+  await expect(local).toContainText(long);
+  await noOverflow(page);
+  await local.press("Enter");
+  await expect(page.locator(".event")).toHaveCount(1);
+  await expect(page.locator(".event")).toContainText("Receipt filed");
+  await noOverflow(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(local).toContainText("1 event");
+  await page.getByRole("button", { name: "Add evidence" }).click();
+  const editor = page.getByRole("dialog");
+  await editor.getByLabel("Event title").fill("Dispatch complete");
+  await editor.getByLabel("Evidence text").fill("Queue cleared.");
+  await editor.getByLabel(/Trace ID/).fill(long);
+  await editor.getByText("Save evidence").click();
+  await expect(local).toContainText("2 events");
+  await local.press("Enter");
+  await expect(page.locator(".event")).toHaveCount(2);
+  await expect(page.getByText("Dispatch complete")).toBeVisible();
+  expect(
+    urls.filter((url) => url.includes("req-71a") || url.includes(long)),
+  ).toEqual([]);
+});

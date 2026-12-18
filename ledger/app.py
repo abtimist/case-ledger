@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .db import connection, migrate
 from .handoff import render
-from .intake import NewCase, NewCorrection, NewEvidence, PlainInput, accept
+from .intake import NewCase, NewCorrection, NewEvidence, PlainInput, TraceLookup, accept
 
 
 class Review(BaseModel):
@@ -111,6 +111,18 @@ def create_app(path: Path) -> FastAPI:
                        CAST(substr(id,4) AS INTEGER) DESC"""
                 )
             ]
+
+    @app.post("/api/trace-matches")
+    def trace_matches(data: TraceLookup, response: Response) -> dict[str, int]:
+        # Keep the lookup out of URLs and return only the minimum for the inbox.
+        response.headers["Cache-Control"] = "no-store"
+        with connection(path) as db:
+            return dict(
+                db.execute(
+                    "SELECT case_id, count(*) FROM events WHERE trace=? GROUP BY case_id",
+                    (data.trace,),
+                )
+            )
 
     @app.post("/api/cases", status_code=201)
     def create(

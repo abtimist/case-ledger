@@ -6,6 +6,12 @@ Investigate a support ticket without losing the link between a claim and the eve
 
 [Read the example Markdown handoff](docs/example-handoff.md) from this synthetic investigation. A fresh database starts with no findings.
 
+## Find a case by trace ID
+
+Type `req-71a` into the inbox search field. The matching card shows the trace and its event count. Press Tab and Enter to open CL-2048 with three matching events. Choose **Clear** beside the trace to see the full timeline. The handoff always includes the whole case.
+
+Case ID, title, service and priority accept partial, case-insensitive searches. Trace IDs use the complete, case-sensitive value with surrounding whitespace ignored. The same ID can occur in separate cases. Check the service and case ID on each card before opening it. The trace filter stays in the current tab. Opening a case link in a new tab loads its full timeline. Reload the inbox for changes made elsewhere.
+
 ## Start a local investigation
 
 Choose **New case** from the inbox. Enter a title, impact summary and priority. Optionally name the service and ask a yes/no question. Select **Add evidence**, enter the event time in UTC and paste up to 2,000 characters of plain text. Reuse a trace ID to connect related events across sources. Select at least one event and save an observation or unverified hypothesis.
@@ -96,5 +102,6 @@ To exercise the image after building it and installing the browser dependencies,
 - At startup, ordered SQL migrations advance SQLite’s `user_version` in one transaction. A local case can start empty, with one optional investigation question. Migration 005 labels existing cases as demos. Manual events retain UTC occurrence and recording times. The intake forms use unique request IDs so a retry does not add a second case or event. An optional review links a finding to one same-case question. Its status is derived from the whole review history. A finding cites one or more events through `citations`. Composite foreign keys prevent links across cases. Findings and their citations commit together. Read transactions give the export a consistent snapshot.
 - Each open editor sends a UUID in the `Idempotency-Key` header. A receipt in `finding_requests` commits with the finding. Retrying after a lost response returns the case without duplicating a note. Reusing that key with different content returns HTTP 409. A new editor starts a new submission.
 - Migration 006 adds `corrections` with a composite foreign key to the original case and event. The app only appends notes. SQLite assigns each note a sequence number and a UTC recording time. The note and its `intake_requests` receipt commit together. The original finding and assessment stay intact. Anyone with direct database access can still change the file.
+- Migration 007 indexes events by trace and case ID. After a short pause in typing, a valid trace candidate goes to the same local server in a read-only `POST /api/trace-matches` request. The body keeps the query out of URLs. The response contains only matching case IDs and per-case counts. No evidence text is searched or returned by this endpoint.
 - SQLite suits a local investigation with one writer. Input is manual. The app has no network targets, file uploads, automated root cause detection or remote ticket integration. A citation proves which event was referenced. The investigator evaluates whether it supports a claim.
 - [Zendesk ticket events](https://support.zendesk.com/hc/en-us/articles/4408829602970-Viewing-all-events-for-ticket-updates) informed the chronological view. [Sentry issue details](https://docs.sentry.io/product/issues/issue-details/) informed source filtering and event context.
