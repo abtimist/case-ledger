@@ -171,6 +171,21 @@ Search the inbox for `dispatch-27`, open CL-2060, check E545, filter to Worker a
 
 At 320, 390 and 1440 px all nine combinations of Escape, clicking **Back to finding** and pressing Tab then Enter restored the starting state. The 320 px run started and ended at 252 px. A separate Playwright regression at 390 and 1440 px uses repeated citations across eight findings and checks an event outside both filters. These are automated navigation checks on synthetic data. They do not measure human task time or physical phone behavior.
 
+## Reopening a case from the inbox
+
+**Automated Chromium check, 18 December 2026.** The setup script entered “Missing payout for batch BX-17” through the normal forms using synthetic data. The expected answers were specified in advance. Each reader session started at the inbox with an empty browser profile and the ticket title. The check used rendered text, focus and citation destinations. No person independently interpreted the case.
+
+| Question | Evidence the reader could check |
+| --- | --- |
+| Did the gateway accept BX-17 before cutoff? | No. E505 sets a 10:00 UTC cutoff. Receipt G-91 in the correction to E506 records acceptance at 10:07, seven minutes late. The earlier observation used the 09:57 submission time. |
+| Did it settle in the 13:00 run? | Unknown. E507 reports 48 items without listing batch IDs. The newest finding is an unverified hypothesis. Check the itemized settlement file for BX-17. |
+
+At `7e929f3`, four Tabs and Enter opened the case at 1440 × 900 and 390 × 844. From the title, 14 Tabs reached the first citation on desktop. On the phone layout, two Tabs, Enter on **Findings**, then one Tab reached it. All five citations opened the intended sources. Both opposing observations linked to “E506 · See correction”. Neither link showed when the correction was recorded relative to the finding. The Markdown preview already distinguished them.
+
+The same keyboard paths now show **Latest correction before this finding** on the observation that the gateway missed the cutoff and **Latest correction after this finding** on the earlier observation. A tie keeps **See correction**. Timing alone cannot show who read a correction. Both notes and next steps remain available. A local case supports one question and has no resolved state.
+
+The original and revised downloads for the same case matched byte for byte. At 320, 390 and 1440 px a separate run filtered to Payments on `payout-17`. Returning from either E506 citation restored the checked E505, filters, focus and scroll. E507 on a different trace also remained reachable. After entering an itemized hold record and restarting the service, all four findings and their links persisted. The new **Leans no** assessment coexisted with the earlier **Unclear** assessment, leaving the combined status **Unclear**.
+
 ## Resume checkpoint
 
 The local intake change at `ec40759` added migration 005. It separates local and demo cases, records event time and entry time, and deduplicates retries. That checkpoint passed 41 Python tests and 9 Playwright tests.
@@ -192,5 +207,7 @@ The [Markdown reader check](#reading-a-handoff-without-the-app) passed 62 Python
 The [evidence recovery check](#recovering-an-evidence-entry) passed 62 Python tests, Ruff, Prettier, TypeScript and the production build. All 21 Chromium scenarios passed locally and on the read-only Docker image. Six handoff hashes matched across container replacement. Each retried entry appeared exactly once in the two manual evidence handoffs.
 
 The [citation return check](#returning-from-a-citation) passed 62 Python tests, Ruff, Prettier, TypeScript and the production build. All 23 Chromium scenarios passed locally and again in the read-only, non-root Docker container. All six Markdown handoff hashes matched after replacing the container with the same SQLite volume.
+
+The [fresh session check](#reopening-a-case-from-the-inbox) passed 62 Python tests, Ruff, Prettier, TypeScript and the production build. Both updated correction scenarios failed against the original UI, then passed at 320 and 1440 px with the new labels. They include a simulated timestamp tie. All 23 Chromium scenarios passed locally and in the read-only Docker container. The six handoff hashes matched after container replacement.
 
 Resolve the exact tip with `git ls-remote origin refs/heads/work/case-ledger` and compare to `git rev-parse HEAD` before resuming. The next open question is whether a reader can interpret a correction without help. Use the exercise above if a participant is available. For the trace-only task, omit the service name and ask which service owns the receipt. Defer further controls until there is evidence of where someone gets stuck.

@@ -38,7 +38,9 @@ For a local event, choose **Add correction**. Expand **Original evidence** to ch
 
 For example, a carrier receipt at 09:41 UTC was entered as 09:14 UTC. The difference changes whether the shipment met a 09:30 cutoff. The timeline keeps the original time and position. A dated note appears above the entry, with any earlier corrections available underneath the newest one. Source and trace filters still use the original fields.
 
-Follow **See correction** beside a finding to review the event. Questions that rely on corrected evidence keep their recorded assessments and flag the affected IDs. If the interpretation changes, add a new cited finding. Reopen **Preview handoff** to export the latest context. The same event anchor includes all correction notes and the original entry. Earlier downloads and open previews keep their original contents. Demo evidence stays fixed.
+When [reopening a case](docs/PRODUCT.md#reopening-a-case-from-the-inbox), check the citation beside each finding. It says whether the latest correction was recorded before or after that finding. **See correction** means the timestamps tied. Select the citation to check the correction against the original entry. Questions keep their assessments and flag corrected evidence. If the interpretation changes, add a new cited finding.
+
+Reopen **Preview handoff** to export the latest context. The same event anchor includes all correction notes and the original entry. Earlier downloads and open previews keep their original contents. Demo evidence stays fixed.
 
 In the [example handoff](docs/audit/reader-after.md), two observations disagree about the cutoff. The note beside E506 tells you whether the latest correction was recorded before or after each finding. A timestamp tie keeps **(see correction)**. Follow the link to check the receipt against E507. Timing alone cannot tell you whether the author considered the correction.
 

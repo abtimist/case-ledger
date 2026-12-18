@@ -26,6 +26,7 @@ export interface Lead {
 export interface Finding {
   review: { lead_id: number; stance: Stance } | null;
   id: number;
+  recorded_at: string;
   kind: "Observation" | "Hypothesis";
   note: string;
   next_step: string;

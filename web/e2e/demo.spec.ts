@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import type { Case } from "../src/data";
 
 async function noOverflow(page: Page) {
   expect(
@@ -606,7 +607,7 @@ for (const width of [320, 1440]) {
     "Correct cited evidence without altering a reviewed handoff at " +
       width +
       "px",
-    async ({ page, context }) => {
+    async ({ page, context, browser }) => {
       const viewport = { width, height: width === 320 ? 690 : 900 };
       await page.setViewportSize(viewport);
       await page.goto("/");
@@ -706,7 +707,7 @@ for (const width of [320, 1440]) {
         other.getByRole("button", { name: /Assess Did the carrier/ }),
       ).toContainText("Review corrected evidence");
       const citation = other.getByRole("button", {
-        name: "Show " + id + " · See correction",
+        name: "Show " + id + " · Latest correction after this finding",
       });
       await citation.press("Enter");
       await expect(source).toBeFocused();
@@ -770,6 +771,50 @@ for (const width of [320, 1440]) {
       expect(final).toContain(newer);
       expect(final).toContain("I transposed the minutes.");
       await other.close();
+
+      // A second reader starts in the inbox with no case URL or stored view.
+      const reader = await browser.newPage({ viewport });
+      try {
+        const caseId = new URL(page.url()).hash.slice(1);
+        await reader.goto(new URL("/", page.url()).href);
+        await reader
+          .getByRole("link", { name: new RegExp(caseId) })
+          .press("Enter");
+        for (const [note, when] of [
+          [revised, "before"],
+          [finding, "after"],
+        ]) {
+          const article = reader.getByRole("article").filter({ hasText: note });
+          const label = "Latest correction " + when + " this finding";
+          const ref = article.getByRole("button", {
+            name: "Show " + id + " · " + label,
+          });
+          await expect(ref).toContainText(label);
+          await ref.press("Enter");
+          await expect(reader.locator("#" + id)).toBeFocused();
+          await expect(reader.getByText(newer)).toBeVisible();
+          await reader.keyboard.press("Escape");
+          await expect(ref).toBeFocused();
+        }
+        await noOverflow(reader);
+
+        // Simulate a millisecond tie across the two tables. Never guess order.
+        await reader.route("**/api/cases/" + caseId, async (route) => {
+          const item: Case = await (await route.fetch()).json();
+          item.findings[0].recorded_at =
+            item.events[0].corrections[0].recorded_at;
+          await route.fulfill({ json: item });
+        });
+        await reader.reload();
+        await expect(
+          reader
+            .getByRole("article")
+            .filter({ hasText: revised })
+            .getByRole("button", { name: "Show " + id + " · See correction" }),
+        ).toBeVisible();
+      } finally {
+        await reader.close();
+      }
     },
   );
 }

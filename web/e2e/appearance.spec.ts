@@ -122,6 +122,7 @@ for (const theme of ["light", "dark"] as const) {
           ? [
               {
                 id: 1,
+                recorded_at: "2026-05-12T10:00:00.000Z",
                 kind: "Observation",
                 note: "Two requests",
                 event_ids: ["E101"],
@@ -229,6 +230,7 @@ for (const width of [390, 1440]) {
         // Several findings cite the same event. The origin can be below the fold.
         item.findings = Array.from({ length: 8 }, (_, id) => ({
           id,
+          recorded_at: "2026-05-12T10:00:00.000Z",
           kind: "Observation",
           note: "Checkout review " + id,
           event_ids: ["E101", "E104"],

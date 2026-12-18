@@ -194,6 +194,15 @@ function Editor({
   );
 }
 
+function correctionLabel(latest: string | undefined, finding: string) {
+  if (!latest) return "";
+  // As in the handoff, compare SQLite's fixed-width UTC timestamps. Ties
+  // across tables tell us nothing about the order of the two writes.
+  if (latest === finding) return "See correction";
+  const when = latest < finding ? "before" : "after";
+  return "Latest correction " + when + " this finding";
+}
+
 type CitationVisit = {
   id: string;
   button: HTMLButtonElement;
@@ -209,8 +218,10 @@ export function Investigation({
 }: Props & { selection?: { trace: string } }) {
   const [adding, setAdding] = useState(false);
   const [correcting, setCorrecting] = useState<Evidence>();
-  const correctedIds = new Set(
-    item.events.filter((e) => e.corrections.length).map((e) => e.id),
+  const latestCorrections = new Map(
+    item.events
+      .filter((e) => e.corrections.length)
+      .map((e) => [e.id, e.corrections[0].recorded_at]),
   );
   const [lastFinding, setLastFinding] = useState<number>();
   const [savedEvent, setSavedEvent] = useState("");
@@ -496,23 +507,27 @@ export function Investigation({
                 )}
                 <div className="row refs">
                   <span>Cites</span>
-                  {f.event_ids.map((id) => (
-                    <button
-                      key={id}
-                      onClick={(event) => showCitation(id, event.currentTarget)}
-                      aria-label={
-                        "Show " +
-                        id +
-                        (correctedIds.has(id) ? " · See correction" : "")
-                      }
-                    >
-                      <Link2 />
-                      {id}
-                      {correctedIds.has(id) && (
-                        <span className="citation-note">· See correction</span>
-                      )}
-                    </button>
-                  ))}
+                  {f.event_ids.map((id) => {
+                    const note = correctionLabel(
+                      latestCorrections.get(id),
+                      f.recorded_at,
+                    );
+                    return (
+                      <button
+                        key={id}
+                        onClick={(event) =>
+                          showCitation(id, event.currentTarget)
+                        }
+                        aria-label={"Show " + id + (note ? " · " + note : "")}
+                      >
+                        <Link2 />
+                        {id}
+                        {note && (
+                          <span className="citation-note">· {note}</span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </article>
             ))
