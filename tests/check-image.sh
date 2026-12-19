@@ -4,6 +4,8 @@ set -eu
 engine=${CONTAINER_ENGINE:-docker}
 base=http://127.0.0.1:8110
 volume=$("$engine" volume create)
+backup=
+restored=
 container=
 
 stop_container() {
@@ -16,13 +18,26 @@ stop_container() {
 
 clean_up() {
     stop_container
-    "$engine" volume rm "$volume" >/dev/null
+    for name in "$volume" "$backup" "$restored"; do
+        if [ -n "$name" ]; then "$engine" volume rm "$name" >/dev/null; fi
+    done
 }
 trap clean_up EXIT
 
+prepare_volume() {
+    # With copy-up disabled, only this one-shot setup owns the empty mount as root.
+    "$engine" run --rm --read-only --network none --user 0:0 \
+        --mount "type=volume,src=$1,dst=/data,volume-nocopy" case-ledger:local \
+        python -c 'import os
+if os.listdir("/data"): raise SystemExit("Expected an empty volume")
+os.chown("/data", 10001, 10001)
+os.chmod("/data", 0o700)'
+}
+
 start_container() {
     container=$("$engine" run --detach --read-only \
-        --publish 127.0.0.1:8110:8000 --volume "$volume:/data" case-ledger:local)
+        --publish 127.0.0.1:8110:8000 \
+        --mount "type=volume,src=$1,dst=/data,volume-nocopy" case-ledger:local)
     for attempt in 1 2 3 4 5 6 7 8 9 10; do
         if curl --silent --fail --max-time 2 "$base/api/cases" >/dev/null; then
             return
@@ -31,6 +46,14 @@ start_container() {
     done
     "$engine" logs "$container"
     exit 1
+}
+
+snapshot() {
+    prepare_volume "$2"
+    "$engine" run --rm --read-only --network none \
+        --mount "type=volume,src=$1,dst=/source,readonly,volume-nocopy" \
+        --mount "type=volume,src=$2,dst=/data,volume-nocopy" case-ledger:local \
+        python -m ledger.snapshot /source/ledger.sqlite /data/ledger.sqlite
 }
 
 handoff_hashes() {
@@ -69,15 +92,29 @@ for case_id in ["CL-2048", *sorted(local)]:
 PY
 }
 
-start_container
+prepare_volume "$volume"
+start_container "$volume"
 "$engine" exec "$container" python -c 'import os; assert os.getuid() == 10001 and not os.path.exists("/run/secrets/build_ca")'
 (cd web && LEDGER_IMAGE_TEST=1 npm test)
 before=$(handoff_hashes)
 stop_container
-start_container
+
+# Neither the snapshot nor the original is mounted by the app below.
+backup=$("$engine" volume create)
+restored=$("$engine" volume create)
+snapshot "$volume" "$backup"
+snapshot "$backup" "$restored"
+start_container "$restored"
 after=$(handoff_hashes)
 if [ "$before" != "$after" ]; then
+    echo "Handoff contents changed after restore." >&2
+    exit 1
+fi
+stop_container
+start_container "$restored"
+reopened=$(handoff_hashes)
+if [ "$before" != "$reopened" ]; then
     echo "Handoff contents changed after container replacement." >&2
     exit 1
 fi
-echo "Demo and local handoffs survived container replacement with matching SHA-256 hashes."
+echo "Demo and local handoff SHA-256 hashes matched after independent restore and restart."

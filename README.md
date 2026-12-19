@@ -73,6 +73,47 @@ docker run --rm --read-only -p 127.0.0.1:8000:8000 -v case-ledger-data:/data cas
 
 Open [localhost:8000](http://127.0.0.1:8000). No separate database or UI server is required. The Dockerfile also targets Podman with support for build secret mounts. For a build network with a private certificate authority, add `--secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt` to the build command, pointing to the trusted public CA bundle. The build reads this file during dependency installation only.
 
+### Back up and restore a stopped database
+
+Stop the app first. Use the same image for both steps. A snapshot includes **all cases**, findings, corrections and request receipts. Keep it private and outside the checkout. It is unencrypted and stays on the Docker host. Record the image and volume IDs. Docker volume pruning can remove unused snapshots.
+
+The following shell function creates a fresh Docker volume on every call. Only the setup command runs as root, with just the new empty volume mounted. The copy runs as UID 10001 with the input mounted read-only and Docker copy-up disabled.
+
+```sh
+copy_ledger_volume() (
+  docker volume inspect "$1" >/dev/null || exit 1
+  target=$(docker volume create) || exit 1
+  echo "New volume $target" >&2
+  docker run --rm --read-only --network none --user 0:0 \
+    --mount "type=volume,src=$target,dst=/data,volume-nocopy" case-ledger:local \
+    python -c 'import os
+if os.listdir("/data"): raise SystemExit("Expected an empty volume")
+os.chown("/data", 10001, 10001)
+os.chmod("/data", 0o700)' || exit 1
+  docker run --rm --read-only --network none \
+    --mount "type=volume,src=$1,dst=/source,readonly,volume-nocopy" \
+    --mount "type=volume,src=$target,dst=/data,volume-nocopy" case-ledger:local \
+    python -m ledger.snapshot /source/ledger.sqlite /data/ledger.sqlite >&2 || exit 1
+  echo "$target"
+)
+
+backup=$(copy_ledger_volume case-ledger-data) && echo "Backup $backup"
+```
+
+To restore, use the saved backup ID as `$backup`. Start the app on the new copy only after the command succeeds.
+
+```sh
+restored=$(copy_ledger_volume "$backup") &&
+  docker run --rm --read-only -p 127.0.0.1:8000:8000 \
+    --mount "type=volume,src=$restored,dst=/data,volume-nocopy" case-ledger:local
+```
+
+Open [localhost:8000](http://127.0.0.1:8000), search for a known trace, confirm the case ID and follow the citations. Compare a new Markdown download with the one saved before backup. Keep the original and snapshot until you have verified recovery.
+
+The Docker rehearsal used Python 3.12.16, SQLite 3.40.1, schema version 7 and `DELETE` journal mode. It covered a stopped writer on the same build. Upgrades, downgrades, other journal modes and power loss remain untested.
+
+For local files, run `python -m ledger.snapshot SOURCE NEW_FILE` once to back up and again with the backup as input to restore. SQLite’s backup API stages the copy in the destination directory. The command checks the schema, integrity and foreign keys before publishing with a hard link on a compatible local filesystem. It refuses existing files or destination journals. After ten busy or locked retries at 100 ms intervals, it stops. Close any remaining writers and retry in a quiet window with a fresh destination.
+
 ## Run without a container
 
 Use Python 3.12 and Node 24 with npm. From the repository root on Linux or macOS, run
@@ -111,7 +152,7 @@ To repeat the [keyboard-only investigation](docs/PRODUCT.md#keyboard-only-invest
 
 For the [separate visual review](docs/DESIGN.md#repeat-the-review), run `LEDGER_REVIEW=1 npm test` from `web` with the same Chromium setup. This writes viewport screenshots to `web/test-results/`, checks six downloads against their previews and prints frame measurements. The [motion comparison](docs/DESIGN.md#citation-timing) explains how to repeat the test with the old animation as a control.
 
-To exercise the image after building it and installing the browser dependencies, run `tests/check-image.sh` at the repository root. Set `CHROMIUM_PATH` as above if using a system browser. The script uses a disposable volume and port 8110, runs the same browser suite, then replaces the container and compares SHA-256 hashes of demo and manual handoffs. Set `CONTAINER_ENGINE=podman` to select Podman.
+To exercise the image after building it and installing the browser dependencies, run `tests/check-image.sh` at the repository root. Set `CHROMIUM_PATH` as above if using a system browser. The script runs the browser suite on loopback port 8110, stops the writer, takes a SQLite snapshot and restores it to a third disposable volume. It compares SHA-256 hashes of demo and manual handoffs after restore and again after restart. Set `CONTAINER_ENGINE=podman` to select Podman.
 
 ## Design
 
