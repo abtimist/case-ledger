@@ -6,8 +6,9 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import FastAPI, Header, HTTPException, Response
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -120,9 +121,8 @@ def create_app(path: Path) -> FastAPI:
             ]
 
     @app.post("/api/trace-matches")
-    def trace_matches(data: TraceLookup, response: Response) -> dict[str, int]:
+    def trace_matches(data: TraceLookup) -> dict[str, int]:
         # Keep the lookup out of URLs and return only the minimum for the inbox.
-        response.headers["Cache-Control"] = "no-store"
         with connection(path) as db:
             return dict(
                 db.execute(
@@ -233,13 +233,29 @@ def create_app(path: Path) -> FastAPI:
             media_type="text/markdown",
             headers={
                 "Content-Disposition": f'attachment; filename="{case_id}-handoff.md"',
-                "Cache-Control": "no-store",
             },
         )
 
     dist = Path(__file__).resolve().parents[1] / "web" / "dist"
     if dist.is_dir():
         app.mount("/", StaticFiles(directory=dist, html=True))
+
+    def cache_policy(request: Request, response: Response) -> Response:
+        if request.scope["path"].startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.middleware("http")
+    async def private_api(request: Request, call_next):
+        return cache_policy(request, await call_next(request))
+
+    # Starlette builds unhandled error responses outside user middleware.
+    @app.exception_handler(500)
+    async def server_error(request: Request, _exc: Exception):
+        return cache_policy(
+            request, PlainTextResponse("Internal Server Error", status_code=500)
+        )
+
     return app
 
 
