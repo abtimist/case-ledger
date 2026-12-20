@@ -3,11 +3,10 @@ import sqlite3
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
 
-from ledger.app import create_app
 from ledger.db import migrate
 from ledger.snapshot import copy_database
+from tests.client import local_client
 
 
 def test_restore_to_independent_file_preserves_investigation(tmp_path):
@@ -22,7 +21,7 @@ def test_restore_to_independent_file_preserves_investigation(tmp_path):
         assert response.status_code == 201
         return response.json()
 
-    with TestClient(create_app(original)) as client:
+    with local_client(original) as client:
         case = append(
             "/api/cases",
             title="Parcel 18",
@@ -57,7 +56,7 @@ def test_restore_to_independent_file_preserves_investigation(tmp_path):
     assert not original.samefile(backup)
     assert not backup.samefile(restored)
     assert restored.stat().st_mode & 0o777 == 0o600
-    with TestClient(create_app(restored)) as client:
+    with local_client(restored) as client:
         assert client.get(url).json() == expected
         assert client.get(url + "/handoff.md").content == handoff
         assert client.post(

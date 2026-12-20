@@ -66,6 +66,6 @@ if __name__ == "__main__":
         raise SystemExit("Build the UI with npm run build first")
     with TemporaryDirectory() as root:
         app = create_app(Path(root) / "review.sqlite")
-        with TestClient(app) as client:
+        with TestClient(app, base_url="http://127.0.0.1:8131") as client:
             seed(client)
         uvicorn.run(app, host="127.0.0.1", port=8131, log_level="warning")

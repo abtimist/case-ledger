@@ -30,7 +30,7 @@ When **Finding saved** appears, choose **Preview handoff** in the top bar. Inspe
 
 The **Local cases** and **Demo cases** sections share one server-side SQLite database. A local case is visible to anyone who can reach that instance. There is no sign-in, encryption provided by the app, redaction or deletion workflow. Use a private loopback instance and **synthetic, non-sensitive text only**. Saved evidence is append-only. Exports include every event, even if the timeline is filtered. Review entries before saving or sharing a file.
 
-See the [product decisions and verification log](docs/PRODUCT.md) for the usability audit, design sources and next checkpoint.
+Keep the host port bound to loopback. The app accepts requests named `127.0.0.1`, `localhost` or `[::1]`. A Host check cannot authenticate the caller or make a shared deployment private. See the [security review and remaining limits](docs/SECURITY.md) and the [product decisions and verification log](docs/PRODUCT.md).
 
 ### Correct a cited event
 

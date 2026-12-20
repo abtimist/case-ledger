@@ -4,12 +4,11 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
 
-from ledger.app import create_app
 from ledger.db import connection
 from ledger.handoff import render
 from ledger.intake import NewCase, NewEvidence, accept
+from tests.client import local_client
 
 INBOX = "/api/cases"
 CASE = {
@@ -27,7 +26,7 @@ EVENT = {
 
 @pytest.fixture
 def client(tmp_path):
-    with TestClient(create_app(tmp_path / "intake.sqlite")) as api:
+    with local_client(tmp_path / "intake.sqlite") as api:
         yield api
 
 
@@ -63,7 +62,7 @@ def test_local_case_survives_restart_and_renders_literal_evidence(client, tmp_pa
         ).status_code
         == 201
     )
-    with TestClient(create_app(tmp_path / "intake.sqlite")) as reopened:
+    with local_client(tmp_path / "intake.sqlite") as reopened:
         data = reopened.get(url).json()
         assert [event["id"] for event in data["events"]] == [earlier, later]
         assert data["events"][1]["detail"] == EVENT["detail"]
@@ -158,7 +157,7 @@ def test_upgrade_existing_local_citation_and_preserve_original_on_restart(tmp_pa
         "note": "Worker clock was slow. Actual start 11:41 UTC.",
     }
     key = uuid4()
-    with TestClient(create_app(path)) as api:
+    with local_client(path) as api:
         prior = api.get(url).json()
         assert prior["events"][0]["corrections"] == []
         before = api.get(url + "/handoff.md").text
@@ -169,7 +168,7 @@ def test_upgrade_existing_local_citation_and_preserve_original_on_restart(tmp_pa
             post(api, payload | {"note": later}, url + "/corrections").status_code
             == 201
         )
-    with TestClient(create_app(path)) as api:
+    with local_client(path) as api:
         retry = post(api, payload, url + "/corrections", key)
         assert retry.status_code == 200
         case = api.get(url).json()
@@ -339,7 +338,7 @@ def test_trace_lookup_counts_exact_matches_per_case_after_restart(client, tmp_pa
     ]:
         event = EVENT | {"trace": token, "detail": "Synthetic detail " + trace}
         assert post(client, event, f"{INBOX}/{case}/events").status_code == 201
-    with TestClient(create_app(tmp_path / "intake.sqlite")) as reopened:
+    with local_client(tmp_path / "intake.sqlite") as reopened:
 
         def lookup(term):
             result = reopened.post("/api/trace-matches", json={"trace": term})

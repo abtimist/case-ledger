@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, Header, HTTPException, Response
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -99,6 +100,12 @@ def create_app(path: Path) -> FastAPI:
         yield
 
     app = FastAPI(title="Case Ledger", lifespan=lifespan, docs_url=None, redoc_url=None)
+
+    app.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=["127.0.0.1", "localhost", "[::1]"],
+        www_redirect=False,
+    )
 
     @app.get("/api/cases")
     def inbox():

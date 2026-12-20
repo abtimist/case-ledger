@@ -1,10 +1,9 @@
 import sqlite3
 
 import pytest
-from fastapi.testclient import TestClient
 
-from ledger.app import create_app
 from ledger.db import connection
+from tests.client import local_client
 
 CASE = "/api/cases/CL-2048"
 NOTE = {
@@ -17,7 +16,7 @@ NOTE = {
 
 @pytest.fixture
 def client(tmp_path):
-    with TestClient(create_app(tmp_path / "test.sqlite")) as api:
+    with local_client(tmp_path / "test.sqlite") as api:
         yield api
 
 
@@ -38,11 +37,11 @@ def test_inbox_and_timeline(client):
 
 def test_persistent_citations_and_handoff(tmp_path):
     path = tmp_path / "demo.sqlite"
-    with TestClient(create_app(path)) as api:
+    with local_client(path) as api:
         response = api.post(CASE + "/findings", json=NOTE)
         assert response.status_code == 201
         assert response.json()["findings"][0]["event_ids"] == NOTE["event_ids"]
-    with TestClient(create_app(path)) as api:
+    with local_client(path) as api:
         case = api.get(CASE).json()
         assert len(case["findings"]) == 1
         assert case["findings"][0]["note"] == NOTE["note"]
@@ -153,7 +152,7 @@ def test_upgrade_keeps_existing_citations(tmp_path):
         )
         db.execute("INSERT INTO citations VALUES ('CL-2048',1,'E101')")
     db.close()
-    with TestClient(create_app(path)) as client:
+    with local_client(path) as client:
         detail = client.get(CASE).json()
         assert detail["findings"][0]["review"] is None
         assert detail["leads"][0]["status"] == "Open"
@@ -166,11 +165,11 @@ def test_retries_survive_restart_and_reject_changed_payload(tmp_path):
     headers = {"Idempotency-Key": "ef054aab-ef10-42fe-810e-e2fdf8054ca3"}
     url = CASE + "/findings"
     body = NOTE | {"review": {"lead_id": 1, "stance": "Leans no"}}
-    with TestClient(create_app(path)) as api:
+    with local_client(path) as api:
         invalid = api.post(url, json=body | {"event_ids": ["E201"]}, headers=headers)
         assert invalid.status_code == 422
         assert api.post(url, json=body, headers=headers).status_code == 201
-    with TestClient(create_app(path)) as api:
+    with local_client(path) as api:
         replay = api.post(
             url, json=body | {"event_ids": ["E104", "E101"]}, headers=headers
         )

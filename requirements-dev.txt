@@ -41,7 +41,7 @@ pytest==9.2.0
     # via -r requirements-dev.in
 ruff==0.17.7
     # via -r requirements-dev.in
-starlette==1.10.0
+starlette==1.11.2
     # via fastapi
 truststore==0.10.5
     # via
