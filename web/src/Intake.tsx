@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { X } from "lucide-react";
 import { endpoint, type Case, type Evidence } from "./data";
 
 type Props = { close: () => void } & (
@@ -299,7 +298,7 @@ export function Intake(props: Props) {
             disabled={busy}
             onClick={props.close}
           >
-            <X />
+            [x]
           </button>
         </div>
         <fieldset disabled={busy}>

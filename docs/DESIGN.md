@@ -2,44 +2,55 @@
 
 A support engineer needs to establish which request ran, what happened next and what the evidence supports. In CL-2048 the two requests have different payment keys. Two authorizations still leave settlement open. Keep those facts, the interpretation and the next check distinct.
 
+## Applying the OpenCode reference
+
+| Principle | Case Ledger decision |
+| --- | --- |
+| One monospaced family throughout | Use local monospace for the inbox, case, editors, feedback and export. Prefer JetBrains Mono, IBM Plex Mono or Noto Sans Mono when installed. No commercial font or font download is required. |
+| Type hierarchy | Use a 38 px case title on wide screens, 16 px headings and prose, and 14 px captions and compact controls. Reduce the title on phones. Keep UTC stamps and evidence IDs aligned. |
+| ASCII identity and navigation | An original Case Ledger letter grid, bracketed actions, text checkboxes and disclosure markers share a vocabulary. Keep native form controls, keyboard behavior and accessible labels. In the narrowest timeline, **Group** uses a bold underline for its selected state so the filter and count can stay together. |
+| Cream, ink and functional color | Use warm cream `#fdfcfc` and ink `#201d1d`, with the existing dark preference. Reserve accent colors for focus, priority, warnings and errors. Pair states with text or symbols. |
+| Flat structure and spacing | Use thin rules, square panels, 4 px controls, a 56 px toolbar and 4–32 px working intervals. A 96 px marketing section gap would separate evidence from its citations. |
+| One dark terminal panel | The handoff preview displays the actual Markdown file on ink, with a deeper background in dark mode. Opening, reviewing and downloading it remain separate actions. |
+| Component equivalents | Apply list rows to cases and events, tabs to finding type, expandable rows to correction history and inline links to traces. Keep the single-user storage note as the footer. |
+| Outside the workflow | Marketing navigation, install snippets, testimonials, news badges, chart tiles and a simulated product hero have no investigation task. The app keeps its dark theme, mobile layouts, error states and static focus cues. |
+
 ## Matched screens
 
-Chromium captured the production app with the same fictional checkout case, finding and assessment. Compare the [previous journal](https://github.com/abtimist/case-ledger/tree/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae) with the current workspace. The full-width view includes both cited requests and their authorizations. The phone trace shows only the first request’s three events.
+Chromium captured the production app with the same fictional checkout case, finding and assessment. Compare the [previous journal](https://github.com/abtimist/case-ledger/blob/d9072b5dbb12cb9791ca730c1242d10d54a93e34/docs/workspace.png) with the current workspace. The full-width view includes both cited requests and their authorizations. The phone trace shows only the first request’s three events.
 
-| State | 8474610 | 2363ec4 | 6f103e5 | Current |
-| --- | --- | --- | --- | --- |
-| 1440 × 900 · light · full chronology | [Original](audit/ledger-before-1440.png) | [Pine](audit/pine-1440.png) | [Ivory](https://github.com/abtimist/case-ledger/blob/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae/docs/workspace.png) | [Workspace](workspace.png) |
-| 390 × 844 · light · req-71a | — | [Pine](audit/pine-light-390.png) | [Ivory](https://github.com/abtimist/case-ledger/blob/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae/docs/phone-trace.png) | [Trace](phone-trace.png) |
-| 390 × 844 · dark · req-71a | [Original](audit/ledger-before-390.png) | [Pine](audit/pine-390.png) | [Charcoal](https://github.com/abtimist/case-ledger/blob/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae/docs/phone-trace-dark.png) | [Trace](phone-trace-dark.png) |
-| 320 × 700 · light · case identity | [Original](audit/ledger-before-320.png) | [Pine](audit/ledger-after-320.png) | [Ivory](audit/ivory-320.png) | [Case](audit/ledger-320.png) |
+| State | 8474610 | 2363ec4 | 6f103e5 | d9072b5 | Current |
+| --- | --- | --- | --- | --- | --- |
+| 1440 × 900 · light · full chronology | [Original](audit/ledger-before-1440.png) | [Pine](audit/pine-1440.png) | [Ivory](https://github.com/abtimist/case-ledger/blob/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae/docs/workspace.png) | [Prior](https://github.com/abtimist/case-ledger/blob/d9072b5dbb12cb9791ca730c1242d10d54a93e34/docs/workspace.png) | [Workspace](workspace.png) |
+| 390 × 844 · light · req-71a | — | [Pine](audit/pine-light-390.png) | [Ivory](https://github.com/abtimist/case-ledger/blob/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae/docs/phone-trace.png) | [Prior](https://github.com/abtimist/case-ledger/blob/d9072b5dbb12cb9791ca730c1242d10d54a93e34/docs/phone-trace.png) | [Trace](phone-trace.png) |
+| 390 × 844 · dark · req-71a | [Original](audit/ledger-before-390.png) | [Pine](audit/pine-390.png) | [Charcoal](https://github.com/abtimist/case-ledger/blob/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae/docs/phone-trace-dark.png) | [Prior](https://github.com/abtimist/case-ledger/blob/d9072b5dbb12cb9791ca730c1242d10d54a93e34/docs/phone-trace-dark.png) | [Trace](phone-trace-dark.png) |
+| 320 × 700 · light · case identity | [Original](audit/ledger-before-320.png) | [Pine](audit/ledger-after-320.png) | [Ivory](audit/ivory-320.png) | [Prior](https://github.com/abtimist/case-ledger/blob/d9072b5dbb12cb9791ca730c1242d10d54a93e34/docs/audit/ledger-320.png) | [Case](audit/ledger-320.png) |
 
 [Dark workspace](workspace-dark.png) · [Phone inbox](phone-inbox.png) · [Phone handoff](phone-handoff.png)
 
 ## Comparing traces and citations
 
-In CL-2048, compare the payment keys on E101 and E104. Then look for each request’s authorization. At 1440 × 900, the previous layout showed four complete events. Aligning trace IDs beside their sources brings the fifth event, E105, into view at the same zoom. The reader can now see both authorizations together. Whether either payment settled remains open.
+In CL-2048, compare the payment keys on E101 and E104. Then look for each request’s authorization. At 1440 × 900, the ivory layout showed four complete events. Both `d9072b5` and this revision show five, through E105. The reader can see both authorizations together. Whether either payment settled remains open.
 
-The supplied OpenCode reference informed the thin rules, square timeline markers and compact monospaced controls. A local monospace stack aligns UTC times, source labels and traces. Brackets identify the same event in the timeline, finding editor and saved citation. The outlined citation is a button. Focus moves directly to the row, with a stationary outline around the destination. Below 511 px of timeline space, the trace moves below the evidence so long IDs can wrap without crowding the timestamp.
+Thin rules and `+` markers connect the events. The same monospace stack aligns UTC times, source labels and traces. Brackets identify the same event in the timeline, finding editor and saved citation. The outlined citation is a button. Focus moves directly to the row, with a stationary outline around the destination. Below 511 px of timeline space, the trace moves below the evidence so long IDs can wrap without crowding the timestamp.
 
-The [appearance checks](../web/e2e/appearance.spec.ts) compare trace positions on consecutive rows at 1440 px and check the narrow layout at 320 and 390 px in both themes. For [PX-41](PX-41.md), follow E506 from the earlier finding. The [desktop view](audit/px41-focus-1440.png) and [320 px view](audit/px41-focus-320.png) show the latest correction and original entry at the same citation target. Both downloads matched their previews. The detached original stayed unchanged. The recordings from this run differ from the linked handoffs only in the new recording timestamps.
+The [appearance checks](../web/e2e/appearance.spec.ts) compare trace positions on consecutive rows at 1440 px and check the narrow layout at 320 and 390 px in both themes. For [PX-41](PX-41.md), follow E506 from the earlier finding. The [desktop view](audit/px41-focus-1440.png) and [320 px view](audit/px41-focus-320.png) show the latest correction and original entry at the same citation target. The browser created the case, entered all three events, saved an earlier finding, downloaded the handoff and added a correction, a new observation and a hypothesis. After reload, all five citations reached their event and Escape returned to each initiating button. The original 1,007-byte file stayed unchanged. It and the fresh 1,779-byte file each matched their respective previews. Excluding recording times, both matched the linked example files.
 
-The first layout changed the highlight bounds on focus and inserted **Back to finding** above the event detail. The final layout keeps the highlight bounds fixed and places the return action on the source row where space allows. In one [Chromium review](#repeat-the-review) with 4× CPU throttling, all 30 citation jumps reached E101 across three widths and both motion preferences. No animations or layout shifts were recorded in those samples. One of 1,120 frame intervals exceeded 50 ms (100 ms at 320 px with the standard motion preference). These lab checks cannot establish performance on other devices or the effect on human review time.
+Reopening PX-41 with reduced motion at 320, 390 and 1440 px in both themes exercised E506 again, the correction form and a focused Markdown preview. All six downloads matched both the visible preview text encoded as UTF-8 and the saved fresh file. These checks used a separate local browser rehearsal with synthetic data. The [PX-41 steps](PX-41.md) reproduce the scenario.
+
+In an early version of the all-monospace layout, five of six event IDs broke across lines in the 320 px finding editor. The editor now lets the title wrap while keeping each ID intact. The [narrow editor regression](../web/e2e/appearance.spec.ts) checks all six IDs and the return to **Add finding (2)**. At this width, the case ID and both filter controls also stay on their respective lines.
 
 ## Ivory and black
 
-The supplied Ayscrim Studios reference pairs warm ivory with heavy black type and spare controls. The journal takes that contrast and restraint. It keeps its own symbol, three working areas and chronological layout. No storefront imagery, branding or code is included.
+The earlier Ayscrim Studios reference informed the warm paper, heavy headings and restrained controls. The [ivory version](https://github.com/abtimist/case-ledger/tree/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae) used Source Serif 4 for the journal name, Inter for prose and a solid ink row for the active case. The current version uses a monospace wordmark, a leading rule, a `>` marker and `aria-current`. The question assessment stays together, and the [timing comparison](#citation-timing) informed the decision to keep focus stationary.
 
-- Start with ink `#000000` on ivory `#FFFDF2`. Respect an existing dark choice with ivory on charcoal `#131311`. An inverted inbox row, a chevron and `aria-current` identify the open case. The primary button also uses the full ink and paper contrast. Other controls have thin outlines.
-- Reserve Source Serif 4 for the journal name. Inter carries the case title and prose. Monospaced headings mark the working areas. Underlined traces filter the list. Outlined citation buttons under **Cites** lead to the matching event.
-- In the old desktop finding the last word of **Leans no** could wrap alone. Keep the assessment together. Priority, assessment and correction still have explicit labels. The checkmark, keyboard ring and highlighted destination remain visible without movement. The [timing comparison](#citation-timing) informed the decision to retire the animated marker.
-
-These are design decisions. Whether they help a reader tell authorization from settlement needs a human test. The [unaided synthetic exercise](PRODUCT.md#repeat-the-exercise-without-a-walkthrough) remains open.
+Whether these decisions help a reader tell authorization from settlement needs a human test. The [unaided synthetic exercise](PRODUCT.md#repeat-the-exercise-without-a-walkthrough) remains open.
 
 ## Observed issues in the first audit
 
 - At 320 px the toolbar hid the active case number. It measured zero pixels wide. The back link now keeps its accessible name and drops its visible text at the narrowest sizes. CL-2048 remains visible.
 - Keyboard navigation to Findings moved focus to an element with its outline suppressed. The heading and destination event now show a persistent keyboard ring. The selected checkbox retains a checkmark.
-- The disabled handoff label measured 3.22:1 on the old light toolbar and 4.84:1 on dark. Disabled controls are exempt from the WCAG text contrast minimum. The new design keeps the label readable and distinguishes it with a dashed border.
+- The disabled handoff label measured 3.22:1 on the old light toolbar and 4.84:1 on dark. Disabled controls are exempt from the WCAG text contrast minimum. The first revision used a dashed border. The current control has a muted label and a filled background.
 - Each checkbox had an accessible name but no visible explanation of its role. A **Cite** heading now aligns with the column. The old assessment field displayed “Evidence” while its accessible name was “Assessment”. Both now say “Assessment”.
 
 ## First workspace revision
@@ -61,7 +72,7 @@ The workspace had no installed frontend design skill or repository template. The
 | [GOV.UK styles](https://design-system.service.gov.uk/styles/), [functional colour](https://design-system.service.gov.uk/styles/colour/) and [buttons](https://design-system.service.gov.uk/components/button/) | Separate intentional type levels, make state understandable without hue and reserve the strongest button for the next action. |
 | [Carbon motion](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview), [web.dev](https://web.dev/articles/animations-and-performance/), W3C [focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) and [interaction motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) | Test the transform against a static marker. Preserve immediate focus, visible outlines and unanimated scrolling. |
 
-The ledger symbol is original SVG. Lucide React 1.94.0 supplies the line icons. Inter and Source Serif 4 use Fontsource Variable 5.3.2 under OFL 1.1. Vite includes the third-party notices in `licenses.md` in the production build. The browser loads all assets locally.
+The new letter grid and text cues replace the SVG symbol and Lucide icons. The build no longer depends on Lucide or either Fontsource package. The system monospace fallback varies by platform. Vite includes the third-party notices in `licenses.md` in the production build. The browser loads all assets locally.
 
 ## Keyboard, reflow and contrast
 
@@ -71,18 +82,18 @@ A separate late case response could move focus from the theme button to the case
 
 Both themes were exercised at widths of 320, 390, 768, 1024, 1280 and 1440 CSS pixels with a selected event and a synthetic 64-character trace. The checks compare the viewport and content widths, verify keyboard focus and sample rendered foreground and background colors using WCAG relative luminance. The browser also ran axe checks on the selected timeline at 320 and 1440. Controlled responses exercised loading, HTTP 503, retry, an empty inbox and no matches.
 
-| Sample | Pine light | Pine dark | Ivory | Charcoal |
-| --- | ---: | ---: | ---: | ---: |
-| Disabled preview label | 7.61:1 | 10.52:1 | 6.52:1 | 8.51:1 |
-| Source name on selected evidence | 5.08:1 | 5.79:1 | 11.34:1 | 9.44:1 |
-| Selected ID | 6.23:1 | 7.77:1 | 17.26:1 | 12.60:1 |
-| UTC time | 7.95:1 | 7.93:1 | 11.34:1 | 9.44:1 |
-| Primary action | 7.52:1 | 10.07:1 | 20.58:1 | 20.58:1 |
-| Checkbox focus ring | 5.55:1 | 8.22:1 | 6.25:1 | 7.93:1 |
-| Unchecked control border | 4.47:1 | 5.81:1 | 5.38:1 | 7.40:1 |
-| Selected case title and priority · desktop | — | — | 20.58:1 | 20.58:1 |
+| Sample | Pine light | Pine dark | Ivory | Charcoal | Current light | Current dark |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Disabled preview label | 7.61:1 | 10.52:1 | 6.52:1 | 8.51:1 | 5.25:1 | 7.12:1 |
+| Source and UTC time on selected evidence | 5.08:1 and 7.95:1 | 5.79:1 and 7.93:1 | 11.34:1 | 9.44:1 | 8.68:1 | 10.64:1 |
+| Selected ID | 6.23:1 | 7.77:1 | 17.26:1 | 12.60:1 | 14.51:1 | 12.54:1 |
+| Primary action | 7.52:1 | 10.07:1 | 20.58:1 | 20.58:1 | 16.34:1 | 16.34:1 |
+| Checkbox focus ring | 5.55:1 | 8.22:1 | 6.25:1 | 7.93:1 | 6.10:1 | 7.06:1 |
+| Unchecked control | 4.47:1 | 5.81:1 | 5.38:1 | 7.40:1 | 4.95:1 | 7.03:1 |
+| Selected case title · desktop | — | — | 20.58:1 | 20.58:1 | 14.51:1 | 12.54:1 |
+| Selected case priority · desktop | — | — | 20.58:1 | 20.58:1 | 6.98:1 | 6.83:1 |
 
-Pine values are from the 320 px review. The journal produced the same readings at 320 and 1440 px for controls present at both widths. The inbox is a separate view on phones. The disabled label and dark focus ring lost some contrast. Both remain above the test thresholds of 4.5:1 for text and 3:1 for focus. These samples and the automated scans do not establish full accessibility conformance.
+The earlier reviews measured the unchecked border. The current check samples the visible `[ ]` glyph. Values matched at 320 and 1440 px for controls shared by both widths. The inbox is separate on phones. All current samples met the checks of 4.5:1 for text and 3:1 for control indicators and focus. This automated Chromium review cannot establish full accessibility, physical-device behavior or human review time.
 
 ## Repeat the review
 
@@ -101,6 +112,8 @@ The review opens CL-2048, follows req-71a, clears it and cites E101 and E104 wit
 ### Citation timing
 
 Chromium 156.0.8078.79 ran headless on Linux with a device scale factor of 1. The sample starts after loading, capture and download checks. In dark mode, apply 4× CPU throttling through the Chromium DevTools Protocol. Focus **Show E101**, wait 300 ms, then press Enter five times with 350 ms on the destination and 150 ms back on the citation each time. The test checks focus immediately after each activation. It records successive animation-frame timestamps and every layout-shift entry, including those near input. Repeat with reduced motion. The measurements cover this interaction only.
+
+**Current review.** All 30 activations focused E101. Chromium recorded zero animation starts or layout shifts during these samples. Two of 1,055 frame intervals exceeded 50 ms, both at 1440 px (66.7 ms with the standard preference and 66.6 ms with reduced motion). At 390 and 320 px no interval exceeded 50 ms. For comparison, [the prior run](https://github.com/abtimist/case-ledger/blob/d9072b5dbb12cb9791ca730c1242d10d54a93e34/docs/DESIGN.md#comparing-traces-and-citations) recorded one such gap in 1,120 intervals. These separate runs cannot attribute occasional gaps to the design or predict smoothness on another device.
 
 #### Interleaved comparison
 

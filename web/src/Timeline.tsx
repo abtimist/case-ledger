@@ -1,31 +1,6 @@
 import { useRef, useState } from "react";
-import {
-  Check,
-  ChevronDown,
-  CornerUpLeft,
-  CreditCard,
-  Globe,
-  Group,
-  Link2,
-  ListFilter,
-  MessageSquareText,
-  FileText,
-  NotebookPen,
-  Server,
-  Workflow,
-  X,
-} from "lucide-react";
 import type { Evidence } from "./data";
 
-const icons = {
-  API: Server,
-  Log: FileText,
-  Note: NotebookPen,
-  Ticket: MessageSquareText,
-  Payments: CreditCard,
-  Worker: Workflow,
-  Gateway: Globe,
-};
 const date = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
@@ -54,9 +29,7 @@ export function CheckEvent({
         checked={selected.includes(event.id)}
         onChange={() => onToggle(event.id)}
       />
-      <span>
-        <Check size={13} />
-      </span>
+      <span aria-hidden="true" />
     </label>
   );
 }
@@ -150,9 +123,8 @@ export function Timeline({
         </h2>
         <span className="count">{events.length}</span>
         <label className="filter row">
-          <ListFilter size={15} />
           {source || "All sources"}
-          <ChevronDown size={14} />
+          <span aria-hidden="true">v</span>
           <select
             aria-label="Filter by source"
             value={source}
@@ -171,22 +143,22 @@ export function Timeline({
           aria-pressed={grouped}
           onClick={() => setGrouped(!grouped)}
         >
-          {grouped ? <Check /> : <Group />}
-          <span>Group by source</span>
+          <span aria-hidden="true">{grouped ? "[x]" : "[ ]"}</span>
+          <span>
+            Group<span className="group-detail"> by source</span>
+          </span>
         </button>
       </div>
       {trace && (
         <div className="row related">
           <span className="trace-label row">
-            <Link2 size={15} />
             <code>{trace}</code>
           </span>
           <span>
             {related.length === 1 ? "1 event" : related.length + " linked"}
           </span>
           <button aria-label="Clear trace filter" onClick={() => follow("")}>
-            <X />
-            Clear
+            [x] Clear
           </button>
         </div>
       )}
@@ -198,86 +170,75 @@ export function Timeline({
             <span>Cite</span>
           </div>
           <ol aria-label={label}>
-            {rows.map((e) => {
-              const Icon = icons[e.source];
-              return (
-                <li
-                  id={e.id}
-                  key={e.id}
-                  tabIndex={-1}
-                  className={
-                    "event " +
-                    e.source +
-                    (selected.includes(e.id) ? " selected" : "") +
-                    (highlight === e.id ? " highlight" : "")
-                  }
-                  onBlur={clearHighlight}
-                  onKeyDown={(key) => {
-                    if (e.id === citationId && key.key === "Escape")
-                      backToFinding();
-                  }}
-                >
-                  <div className="event-meta">
-                    {!e.corrections.length && (
-                      <time dateTime={e.occurred_at}>
-                        {e.occurred_at.slice(11, 19)}
-                      </time>
-                    )}
-                    <code>{e.id}</code>
-                  </div>
-                  <span className="node">
-                    <Icon size={16} />
-                  </span>
-                  <b className="source">{e.source}</b>
-                  {e.id === citationId && (
-                    <button
-                      className="back-finding"
-                      aria-keyshortcuts="Escape"
-                      onClick={backToFinding}
-                    >
-                      <CornerUpLeft />
-                      Back to finding
-                    </button>
+            {rows.map((e) => (
+              <li
+                id={e.id}
+                key={e.id}
+                tabIndex={-1}
+                className={
+                  "event " +
+                  e.source +
+                  (selected.includes(e.id) ? " selected" : "") +
+                  (highlight === e.id ? " highlight" : "")
+                }
+                onBlur={clearHighlight}
+                onKeyDown={(key) => {
+                  if (e.id === citationId && key.key === "Escape")
+                    backToFinding();
+                }}
+              >
+                <div className="event-meta">
+                  {!e.corrections.length && (
+                    <time dateTime={e.occurred_at}>
+                      {e.occurred_at.slice(11, 19)}
+                    </time>
                   )}
-                  <div className="event-body">
-                    <Corrections event={e} />
-                    <h3>{e.title}</h3>
-                    <p>{e.detail}</p>
-                  </div>
-                  {e.trace &&
-                    (traces.get(e.trace)!.length > 1 ? (
-                      <button
-                        className="trace row"
-                        aria-pressed={trace === e.trace}
-                        aria-label={"Follow " + e.trace + " from " + e.id}
-                        onClick={() => follow(trace ? "" : e.trace)}
-                      >
-                        <Link2 size={13} />
-                        {e.trace}
-                      </button>
-                    ) : (
-                      <code className="trace row">
-                        <Link2 size={13} />
-                        {e.trace}
-                      </code>
-                    ))}
-                  {onCorrect && (
+                  <code>{e.id}</code>
+                </div>
+                <span className="node" aria-hidden="true">
+                  +
+                </span>
+                <b className="source">{e.source}</b>
+                {e.id === citationId && (
+                  <button
+                    className="back-finding"
+                    aria-keyshortcuts="Escape"
+                    onClick={backToFinding}
+                  >
+                    <span aria-hidden="true">&lt;-</span>
+                    Back to finding
+                  </button>
+                )}
+                <div className="event-body">
+                  <Corrections event={e} />
+                  <h3>{e.title}</h3>
+                  <p>{e.detail}</p>
+                </div>
+                {e.trace &&
+                  (traces.get(e.trace)!.length > 1 ? (
                     <button
-                      className="correct-action"
-                      aria-label={"Add correction to " + e.id}
-                      onClick={() => onCorrect(e)}
+                      className="trace row"
+                      aria-pressed={trace === e.trace}
+                      aria-label={"Follow " + e.trace + " from " + e.id}
+                      onClick={() => follow(trace ? "" : e.trace)}
                     >
-                      Add correction
+                      {e.trace}
                     </button>
-                  )}
-                  <CheckEvent
-                    event={e}
-                    selected={selected}
-                    onToggle={onToggle}
-                  />
-                </li>
-              );
-            })}
+                  ) : (
+                    <code className="trace row">{e.trace}</code>
+                  ))}
+                {onCorrect && (
+                  <button
+                    className="correct-action"
+                    aria-label={"Add correction to " + e.id}
+                    onClick={() => onCorrect(e)}
+                  >
+                    Add correction
+                  </button>
+                )}
+                <CheckEvent event={e} selected={selected} onToggle={onToggle} />
+              </li>
+            ))}
           </ol>
         </div>
       ))}

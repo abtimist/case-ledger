@@ -60,7 +60,7 @@ async function contrast(page: Page) {
       focus: ratio(check.outlineColor, selected),
       checkmark: ratio(check.color, check.backgroundColor),
       unchecked: ratio(
-        style("#E102 .check span").borderTopColor,
+        style("#E102 .check span").color,
         style("html").backgroundColor,
       ),
     };
@@ -137,14 +137,15 @@ for (const theme of ["light", "dark"] as const) {
       if (theme === "dark")
         await page.getByLabel("Switch to dark mode").press("Enter");
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      const ivory = "rgb(255, 253, 242)";
+      const paper = "rgb(253, 252, 252)";
+      const ink = "rgb(32, 29, 29)";
       await expect(page.locator("html")).toHaveCSS(
         "background-color",
-        theme === "light" ? ivory : "rgb(19, 19, 17)",
+        theme === "light" ? paper : ink,
       );
       await expect(page.getByRole("heading", { level: 1 })).toHaveCSS(
         "color",
-        theme === "light" ? "rgb(0, 0, 0)" : ivory,
+        theme === "light" ? ink : paper,
       );
       await page
         .getByRole("button", { name: "Follow " + trace + " from E101" })
@@ -155,9 +156,37 @@ for (const theme of ["light", "dark"] as const) {
       await cite.press("Space");
       await expect(cite).toBeChecked();
       await expect(page.locator("#E101")).toHaveClass(/selected/);
+      for (const selector of [
+        "h1",
+        ".event-body p",
+        ".filter",
+        ".export",
+        ".search input",
+      ]) {
+        await expect(page.locator(selector).first()).toHaveCSS(
+          "font-family",
+          /monospace$/,
+        );
+      }
+      for (const [id, mark] of [
+        ["E101", "[x]"],
+        ["E102", "[ ]"],
+      ]) {
+        const box = page.locator("#" + id + " .check span");
+        expect(
+          await box.evaluate((el) => getComputedStyle(el, "::before").content),
+        ).toContain(mark);
+      }
       for (const width of [320, 390, 768, 1024, 1280, 1440]) {
         await page.setViewportSize({ width, height: 800 });
-        await expect(page.locator(".toolbar code")).toBeInViewport();
+        const code = page.locator(".toolbar code");
+        await expect(code).toBeInViewport();
+        expect(
+          await code.evaluate(
+            (el) =>
+              el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight),
+          ),
+        ).toBe(true);
         await expect(page.locator(".related code")).toHaveText(trace);
         if (width > 760) {
           await expect(page.locator(".ticket[aria-current]")).toContainText(
@@ -190,7 +219,7 @@ for (const theme of ["light", "dark"] as const) {
             [
               document.documentElement,
               ...document.querySelectorAll(
-                ".timeline,.related,.event-body,.trace,.notes",
+                ".toolbar,.sidebar,.brand,.timeline,.related,.event-body,.trace,.notes",
               ),
             ].every((el) => el.scrollWidth <= el.clientWidth),
           ),
@@ -232,6 +261,33 @@ for (const theme of ["light", "dark"] as const) {
     },
   );
 }
+
+test("Narrow finding editor keeps each bracketed citation on one line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/#CL-2048");
+  for (const id of ["E101", "E104"])
+    await page.getByLabel("Cite " + id).press("Space");
+  const add = page.getByRole("button", { name: "Add finding (2)" });
+  await add.press("Enter");
+  const ids = page.getByRole("dialog").locator(".option code");
+  await expect(ids).toHaveCount(6);
+  expect(
+    await ids.evaluateAll((nodes) =>
+      nodes
+        .filter(
+          (el) =>
+            el.scrollWidth > el.clientWidth ||
+            el.clientHeight > parseFloat(getComputedStyle(el).lineHeight),
+        )
+        .map((el) => el.textContent),
+    ),
+  ).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(add).toBeFocused();
+  expect((await add.boundingBox())!.height).toBeLessThanOrEqual(44);
+});
 
 for (const width of [390, 1440]) {
   test(

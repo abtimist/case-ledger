@@ -1,15 +1,5 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
-  ArrowRight,
-  CircleHelp,
-  Check,
-  ChevronRight,
-  FileText,
-  Plus,
-  SquarePen,
-  X,
-} from "lucide-react";
-import {
   endpoint,
   type Case,
   type Evidence,
@@ -120,7 +110,7 @@ function Editor({
             aria-label="Cancel"
             onClick={close}
           >
-            <X />
+            [x]
           </button>
         </div>
         <fieldset disabled={busy}>
@@ -149,7 +139,7 @@ function Editor({
                 aria-pressed={kind === k}
                 onClick={() => setKind(k)}
               >
-                {kind === k && <Check />}
+                <span aria-hidden="true">{kind === k ? "[x]" : "[ ]"}</span>
                 {k}
               </button>
             ))}
@@ -173,7 +163,7 @@ function Editor({
             <input
               name="next_step"
               maxLength={400}
-              placeholder="What should the next person check?"
+              placeholder="What to check next?"
             />
           </label>
           <h3>
@@ -356,7 +346,7 @@ export function Investigation({
           </p>
         ))}
         <button className="primary" onClick={() => setAdding(true)}>
-          <Plus />
+          <span aria-hidden="true">[+]</span>
           Add evidence
         </button>
         {intake}
@@ -367,7 +357,7 @@ export function Investigation({
       {item.origin === "local" && (
         <div className="event-tools row">
           <button onClick={() => setAdding(true)}>
-            <Plus />
+            <span aria-hidden="true">[+]</span>
             Add evidence
           </button>
           <span role="status">{savedEvent}</span>
@@ -399,7 +389,7 @@ export function Investigation({
             className="primary mobile-add"
             onClick={() => setEditor({ lead: null })}
           >
-            <Plus />
+            <span aria-hidden="true">[+]</span>
             Add finding{selected.length > 0 && " (" + selected.length + ")"}
           </button>
         </div>
@@ -425,16 +415,13 @@ export function Investigation({
               className="primary add"
               onClick={() => setEditor({ lead: null })}
             >
-              <Plus />
+              <span aria-hidden="true">[+]</span>
               Add finding{selected.length > 0 && " (" + selected.length + ")"}
             </button>
           </div>
           {!!item.leads.length && (
             <div className="questions">
-              <h3 className="row">
-                <CircleHelp />
-                Questions to check
-              </h3>
+              <h3 className="row">Questions to check</h3>
               <ul>
                 {item.leads.map((l) => (
                   <li key={l.id}>
@@ -468,7 +455,7 @@ export function Investigation({
                           )}
                         </small>
                       </span>
-                      <ChevronRight />
+                      <span aria-hidden="true">&gt;</span>
                     </button>
                   </li>
                 ))}
@@ -481,7 +468,6 @@ export function Investigation({
             <span className="saved row" role="status">
               {lastFinding && (
                 <span key={lastFinding} className="row">
-                  <Check />
                   Finding saved
                 </span>
               )}
@@ -489,7 +475,6 @@ export function Investigation({
           </div>
           {!item.findings.length ? (
             <div className="blank">
-              <SquarePen size={23} />
               <strong>No findings yet</strong>
               <p>
                 Check an event to cite it. Save a finding to preview the
@@ -500,7 +485,6 @@ export function Investigation({
             item.findings.map((f) => (
               <article key={f.id} className="finding">
                 <h3 className="row">
-                  <FileText />
                   {f.kind}
                   {f.kind === "Hypothesis" && " · Unverified"}
                 </h3>
@@ -516,7 +500,7 @@ export function Investigation({
                 <p>{f.note}</p>
                 {f.next_step && (
                   <div className="step row">
-                    <ArrowRight />
+                    <span aria-hidden="true">-&gt;</span>
                     <span>
                       <strong>Next step</strong> · {f.next_step}
                     </span>

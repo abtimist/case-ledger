@@ -58,7 +58,7 @@ In the [example handoff](docs/audit/reader-after.md), two observations disagree 
 
 **Follow the request.** Click the underlined `req-71a` to isolate the original API, payment and gateway events. Clear the trace and toggle **Group by source** to compare the two payment authorizations. Selected citations survive both view changes. The export always includes the entire case timeline.
 
-The journal opens in ivory and black unless you previously saved dark mode. Use the moon or sun to switch themes. The browser remembers the choice when storage is available. At the narrowest widths, use the back arrow to return to the inbox.
+The journal opens in cream and ink by default. Choose `[dark]` or `[light]` to switch themes. The browser remembers the choice when storage is available. On narrow phones, `<-` returns to the inbox. Under **Cite**, `[ ]` marks an available event and `[x]` marks a selected one.
 
 The authorizations alone do not establish two settled charges. Record possible explanations as **Hypothesis**. They stay explicitly unverified in both the workspace and the export.
 
@@ -158,7 +158,7 @@ To exercise the image after building it and installing the browser dependencies,
 
 ## Design
 
-- React and TypeScript keep the case view and editor together. FastAPI serves the Vite build and a same-origin JSON API. Fonts and icons ship with the build, with their notices in `web/dist/licenses.md`.
+- React and TypeScript keep the case view and editor together. FastAPI serves the Vite build and a same-origin JSON API. The [interface](docs/DESIGN.md#applying-the-opencode-reference) uses local monospace fonts, text controls and an original Case Ledger wordmark. Vite writes dependency notices to `web/dist/licenses.md`.
 - Each preview fetches the full Markdown once with caching disabled. The browser displays the file as plain text and uses the same in-memory Blob for downloads. Failed reads offer a retry. Reopening requests a fresh export. No server-side archive of previous exports is kept.
 - At startup, ordered SQL migrations advance SQLite’s `user_version` in one transaction. A local case can start empty, with one optional investigation question. Migration 005 labels existing cases as demos. Manual events retain UTC occurrence and recording times. The intake forms use unique request IDs so a retry does not add a second case or event. An optional review links a finding to one same-case question. Its status is derived from the whole review history. A finding cites one or more events through `citations`. Composite foreign keys prevent links across cases. Findings and their citations commit together. Read transactions give the export a consistent snapshot.
 - Each open editor sends a UUID in the `Idempotency-Key` header. A receipt in `finding_requests` commits with the finding. Retrying after a lost response returns the case without duplicating a note. Reusing that key with different content returns HTTP 409. A new editor starts a new submission.

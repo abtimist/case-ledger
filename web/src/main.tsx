@@ -1,20 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  ArrowLeft,
-  Building2,
-  ChevronRight,
-  Database,
-  FolderOpen,
-  FileSearch,
-  Inbox,
-  Plus,
-  Sun,
-  Moon,
-  Search,
-  TriangleAlert,
-} from "lucide-react";
-import {
   endpoint,
   useResource,
   useTraceMatches,
@@ -24,8 +10,6 @@ import {
 import { Handoff } from "./Handoff";
 import { Intake } from "./Intake";
 import { Investigation } from "./Investigation";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/source-serif-4";
 import "./style.css";
 
 const themeKey = "case-ledger.theme";
@@ -37,6 +21,17 @@ function preferredTheme() {
   }
 }
 document.documentElement.dataset.theme = preferredTheme();
+
+// Keep the original lettering on a fixed grid across local font choices.
+const wordmark = [
+  " ####  ###   #### #####    ##    ##### ####   #### ##### ####",
+  "##    ## ## ##    ##       ##    ##    ## ## ##    ##    ## ##",
+  "##    ## ## ##    ##       ##    ##    ## ## ##    ##    ## ##",
+  "##    #####  ###  ####     ##    ####  ## ## ## ## ####  ####",
+  "##    ## ##    ## ##       ##    ##    ## ## ##  # ##    ###",
+  "##    ## ##    ## ##       ##    ##    ## ## ##  # ##    ## ##",
+  " #### ## ## ####  #####    ##### ##### ####   #### ##### ## ##",
+];
 
 function ThemeButton() {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme);
@@ -58,7 +53,7 @@ function ThemeButton() {
       aria-label={label}
       title={label}
     >
-      {theme === "dark" ? <Sun /> : <Moon />}
+      [{next}]
     </button>
   );
 }
@@ -74,7 +69,6 @@ function Status({
 }) {
   return failed ? (
     <div role="alert" className="notice">
-      <TriangleAlert />
       Couldn’t load the {subject}. <button onClick={retry}>Try again</button>
     </div>
   ) : (
@@ -85,14 +79,7 @@ function Status({
 }
 
 function Priority({ value }: { value: Ticket["priority"] }) {
-  return (
-    <span className={"priority " + value}>
-      <i />
-      <i />
-      <i />
-      {value}
-    </span>
-  );
+  return <span className={"priority " + value}>{value}</span>;
 }
 
 function Queue({
@@ -130,16 +117,15 @@ function Queue({
   return (
     <nav aria-label="Case inbox">
       <div className="queue-title row">
-        <Inbox size={18} />
         <h2>Inbox</h2>
         <span className="count">{visible.length}</span>
         <button className="new-case" onClick={() => setCreating(true)}>
-          <Plus />
+          <span aria-hidden="true">[+]</span>
           New case
         </button>
       </div>
       <label className="search row">
-        <Search size={16} />
+        <span aria-hidden="true">&gt;</span>
         <input
           ref={searchField}
           type="search"
@@ -240,7 +226,7 @@ function Queue({
               >
                 <span className="row">
                   <code>{t.id}</code>
-                  {active === t.id && <ChevronRight size={15} />}
+                  {active === t.id && <span aria-hidden="true">&gt;</span>}
                   <Priority value={t.priority} />
                 </span>
                 <strong>{t.title}</strong>
@@ -297,12 +283,10 @@ function CaseView({
     <main>
       <div className="toolbar row">
         <a href="#" className="back row" aria-label="Inbox">
-          <ArrowLeft size={16} />
+          <span aria-hidden="true">&lt;-</span>
           <span>Inbox</span>
         </a>
-        <span className="crumb row">
-          <FolderOpen /> Case
-        </span>
+        <span className="crumb row">Case</span>
         <code>{id}</code>
         {item && !compact && (
           <span className="origin">
@@ -320,7 +304,6 @@ function CaseView({
               : "Save a finding to preview the handoff"
           }
         >
-          <FileSearch />
           Preview handoff
         </button>
         {compact && <ThemeButton />}
@@ -339,10 +322,7 @@ function CaseView({
                 </span>
               )}
               {item.account && (
-                <span className="row service">
-                  <Building2 size={15} />
-                  {item.account}
-                </span>
+                <span className="row service">{item.account}</span>
               )}
             </div>
             <h1 ref={heading} tabIndex={-1}>
@@ -418,14 +398,17 @@ function App() {
       {(!compact || !active) && (
         <aside className="sidebar">
           <div className="brand row">
-            <svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true">
-              <path
-                fill="currentColor"
-                fillRule="evenodd"
-                d="M6 1h21v25H6a2 2 0 0 0 0 4h21v2H6a5 5 0 0 1-5-5V6a5 5 0 0 1 5-5ZM7 1h2v25H7ZM13 8h10v2H13Zm0 5h10v2H13Zm0 5h6v2h-6Z"
-              />
-            </svg>
-            Case Ledger
+            <span className="wordmark" role="img" aria-label="Case Ledger">
+              {wordmark.map((row, i) => (
+                <span key={i}>
+                  {row
+                    .split(/(#+)/)
+                    .map((run, j) =>
+                      run.startsWith("#") ? <b key={j}>{run}</b> : run,
+                    )}
+                </span>
+              ))}
+            </span>
             <ThemeButton />
           </div>
           {data ? (
@@ -449,10 +432,7 @@ function App() {
           ) : (
             <Status failed={failed} retry={retry} />
           )}
-          <div className="dataset row">
-            <Database />
-            Local SQLite · Single user
-          </div>
+          <div className="dataset row">Local SQLite · Single user</div>
         </aside>
       )}
       {active && (

@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Download, X } from "lucide-react";
 import { endpoint } from "./data";
 
 type Snapshot = { file: Blob; markdown: string };
@@ -69,7 +68,7 @@ export function Handoff({ id, close }: { id: string; close: () => void }) {
           className="icon"
           aria-label="Close preview"
         >
-          <X />
+          [x]
         </button>
       </div>
       {failed ? (
@@ -102,7 +101,6 @@ export function Handoff({ id, close }: { id: string; close: () => void }) {
           </pre>
           <footer className="row">
             <button className="primary" onClick={() => download(snapshot.file)}>
-              <Download />
               Download Markdown
             </button>
             <button className="icon" onClick={close}>
