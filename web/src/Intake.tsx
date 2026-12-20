@@ -237,7 +237,7 @@ export function Intake(props: Props) {
       if (response.status === 422) {
         const issue = (await response.json()).detail[0];
         const field = form.elements.namedItem(issue.loc.at(-1));
-        setError("Check the highlighted field and remove hidden characters.");
+        setError(issue.msg);
         if (
           field instanceof HTMLInputElement ||
           field instanceof HTMLTextAreaElement

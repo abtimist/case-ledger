@@ -419,6 +419,29 @@ for (const width of [1440, 320]) {
       }
       await expect(trace).toHaveAccessibleDescription(/hyphens/);
       await trace.fill("batch-4");
+      // A pasted pair of spreadsheet cells passes native validation, but
+      // the API requires a single title without tab separators.
+      const titleField = dialog.getByLabel("Event title");
+      await titleField.fill("Run\tstarted");
+      const pasted = await evidenceDraft(page);
+      const rejected = page.waitForResponse("**/events");
+      await save.press("Enter");
+      const response = await rejected;
+      expect(response.status()).toBe(422);
+      expect(response.headers()["cache-control"]).toBe("no-store");
+      const { detail } = await response.json();
+      expect(detail).toEqual([
+        {
+          loc: ["body", "title"],
+          msg: expect.stringMatching(/tabs/),
+          type: "value_error",
+        },
+      ]);
+      await expect(dialog.getByRole("alert")).toHaveText(detail[0].msg);
+      await expect(titleField).toBeFocused();
+      expect(await evidenceDraft(page)).toEqual(pasted);
+      await titleField.fill("Run started");
+      await expect(dialog.getByRole("alert")).toHaveCount(0);
       const valid = await evidenceDraft(page);
       await accessibility(page);
       expect(
@@ -454,7 +477,18 @@ for (const width of [1440, 320]) {
       const ref = (await page.locator(".event").first().getAttribute("id"))!;
       await page.getByRole("checkbox").first().check();
       await page.getByRole("button", { name: /Add finding/ }).click();
-      await dialog.getByLabel(/What did/).fill("Request entered the queue.");
+      const noteField = dialog.getByLabel(/What did/);
+      await noteField.fill("Request entered the queue.");
+      const next = dialog.getByLabel(/Next step/);
+      await next.fill("Check\treceipt");
+      await dialog.getByText("Save finding").click();
+      await expect(dialog.getByRole("alert")).toContainText("tabs");
+      await expect(next).toBeFocused();
+      await expect(next).toHaveValue("Check\treceipt");
+      await expect(noteField).toHaveValue("Request entered the queue.");
+      await expect(dialog.getByLabel("Cite " + ref)).toBeChecked();
+      await next.fill("Check receipt");
+      await expect(dialog.getByRole("alert")).toHaveCount(0);
       await dialog.getByText("Save finding").click();
       await expect(page.getByRole("article")).toContainText(
         "Request entered the queue.",
@@ -467,6 +501,7 @@ for (const width of [1440, 320]) {
       await expect(page.getByRole("dialog").locator("tag")).toHaveCount(0);
       const markdown = await exactDownload(page, snapshot);
       expect(markdown).toContain("Request entered the queue.");
+      expect(markdown).toContain("Check receipt");
       expect(markdown).toContain("[" + ref + "](#" + ref.toLowerCase() + ")");
       expect(markdown).toContain("### " + ref);
       expect(markdown).toContain("Entered manually");

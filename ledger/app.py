@@ -7,8 +7,9 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -256,7 +257,60 @@ def create_app(path: Path) -> FastAPI:
             request, PlainTextResponse("Internal Server Error", status_code=500)
         )
 
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_request: Request, exc: RequestValidationError):
+        return JSONResponse(
+            {"detail": [validation_issue(error) for error in exc.errors()]},
+            status_code=422,
+        )
+
     return app
+
+
+FIELD_GUIDANCE = {
+    "trace": "Use letters, digits, periods, underscores or hyphens for the trace ID.",
+    "occurred_at": "Enter a valid UTC date and time including seconds.",
+    "stance": "Choose an assessment of Leans yes, Leans no or Unclear.",
+    "lead_id": "Choose a question from this case.",
+    "event_id": "Choose an evidence entry from this case.",
+}
+
+
+def validation_issue(error: dict) -> dict:
+    # A missing field can put the entire submitted object in "input". Construct
+    # the public fields explicitly, without passing through diagnostic text.
+    kind, loc = error["type"], error["loc"]
+    if kind in {"extra_forbidden", "json_invalid"}:
+        # Unknown property names are user input. JSON offsets are not fields.
+        loc = loc[:-1]
+        message = (
+            "Remove unrecognized fields."
+            if kind == "extra_forbidden"
+            else "Send a valid JSON request."
+        )
+    elif loc and loc[-1] == "idempotency-key":
+        message = "Provide a UUID in the Idempotency-Key header."
+    elif kind == "missing":
+        message = "This field is required."
+    elif "event_ids" in loc:
+        message = "Choose between 1 and 50 distinct evidence entries from this case."
+    elif kind == "string_too_long":
+        message = "Enter a shorter value within the field limit."
+    elif kind == "string_too_short":
+        message = "Enter a value with at least one visible character."
+    elif loc and loc[-1] in FIELD_GUIDANCE:
+        message = FIELD_GUIDANCE[loc[-1]]
+    elif kind == "literal_error":
+        message = "Choose one of the available options."
+    elif kind == "value_error":
+        message = (
+            "Remove hidden characters from the text."
+            if loc and loc[-1] in {"summary", "detail", "note"}
+            else "Use one line without tabs or hidden characters."
+        )
+    else:
+        message = "Enter a valid value for this field."
+    return {"loc": loc, "msg": message, "type": kind}
 
 
 app = create_app(Path(os.environ.get("LEDGER_DB", "data/ledger.sqlite")))

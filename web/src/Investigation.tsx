@@ -36,6 +36,7 @@ function Editor({
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const invalidField = useRef<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [requestKey] = useState(() => crypto.randomUUID());
   const [error, setError] = useState("");
@@ -46,9 +47,15 @@ function Editor({
     node.showModal();
     return () => node.close();
   }, []);
+  useLayoutEffect(() => {
+    if (busy) return;
+    invalidField.current?.focus();
+    invalidField.current = null;
+  }, [busy, error]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const editor = event.currentTarget;
+    const form = new FormData(editor);
     setBusy(true);
     setError("");
     try {
@@ -62,13 +69,23 @@ function Editor({
         body: JSON.stringify({
           note,
           kind,
-          next_step: form.get("next"),
+          next_step: form.get("next_step"),
           event_ids: selected,
           review: lead
             ? { lead_id: lead.id, stance: form.get("stance") }
             : null,
         }),
       });
+      if (response.status === 422) {
+        const { detail } = await response.json();
+        // Case-scope checks return a plain message, field errors a list.
+        const issue = Array.isArray(detail) ? detail[0] : undefined;
+        const field = issue && editor.elements.namedItem(issue.loc.at(-1));
+        if (field instanceof HTMLElement) invalidField.current = field;
+        setError(issue?.msg ?? detail);
+        setBusy(false);
+        return;
+      }
       if (response.status === 409) {
         setError(
           "An earlier version was saved. Close the editor and reload the case to review it.",
@@ -94,7 +111,7 @@ function Editor({
         if (!busy) close();
       }}
     >
-      <form onSubmit={submit}>
+      <form onSubmit={submit} onInput={() => setError("")}>
         <div className="row editor-title">
           <h2 id="editor-title">{lead ? "Assess question" : "Add finding"}</h2>
           <button
@@ -143,6 +160,7 @@ function Editor({
               ? "What did you observe?"
               : "What might explain it? (unverified)"}
             <textarea
+              name="note"
               value={note}
               required
               maxLength={1000}
@@ -154,7 +172,7 @@ function Editor({
           <label>
             Next step <span className="muted">(optional)</span>
             <input
-              name="next"
+              name="next_step"
               maxLength={400}
               placeholder="What should the next person check?"
             />
