@@ -34,6 +34,8 @@ Keep the host port bound to loopback. The app accepts requests named `127.0.0.1`
 
 ### Correct a cited event
 
+[Follow the one-minute PX-41 payment handoff](docs/PX-41.md) to compare the original download with the one saved after a late gateway receipt changed the conclusion.
+
 For a local event, choose **Add correction**. Expand **Original evidence** to check the source, then describe the mistake, the corrected value and how you verified it. Use up to 600 characters of synthetic text. Choose **Save correction**. If the response is lost, retry the same entry in the open form.
 
 For example, a carrier receipt at 09:41 UTC was entered as 09:14 UTC. The difference changes whether the shipment met a 09:30 cutoff. The timeline keeps the original time and position. A dated note appears above the entry, with any earlier corrections available underneath the newest one. Source and trace filters still use the original fields.
