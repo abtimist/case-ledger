@@ -12,5 +12,8 @@ if __name__ == "__main__":
         raise SystemExit("Build the UI with npm run build first")
     with TemporaryDirectory() as root:
         uvicorn.run(
-            create_app(Path(root) / "browser.sqlite"), port=8110, log_level="warning"
+            create_app(Path(root) / "browser.sqlite"),
+            port=8110,
+            log_config="ledger/logging.json",
+            log_level="warning",
         )

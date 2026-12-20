@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "handlers": {
+    "diagnostics": {"class": "ledger.diagnostics.DiagnosticHandler"}
+  },
+  "root": {"handlers": ["diagnostics"], "level": "WARNING"},
+  "loggers": {
+    "uvicorn": {"level": "INFO", "propagate": true}
+  }
+}

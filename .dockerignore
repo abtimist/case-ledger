@@ -3,6 +3,7 @@
 !requirements.txt
 !ledger/
 !ledger/*.py
+!ledger/logging.json
 !ledger/migrations/
 !ledger/migrations/*.sql
 !web/

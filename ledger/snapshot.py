@@ -24,7 +24,7 @@ def copy_database(source: Path, destination: Path) -> None:
     for suffix in ("", "-journal", "-wal", "-shm"):
         path = destination.with_name(destination.name + suffix)
         if path.exists() or path.is_symlink():
-            raise FileExistsError(f"Destination already exists: {path}")
+            raise FileExistsError("Destination already exists")
 
     with TemporaryDirectory(dir=destination.parent) as directory:
         staged = Path(directory) / "snapshot.sqlite"
@@ -64,12 +64,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
-    args = parser.parse_args()
+    # argparse normally echoes surplus arguments, including unquoted filenames.
+    args, extra = parser.parse_known_args()
+    if extra:
+        parser.error("Provide one source and one destination. Quote paths with spaces.")
     try:
         copy_database(args.source, args.destination)
-    except (OSError, sqlite3.Error, ValueError) as error:
-        parser.exit(1, f"Snapshot failed: {error}\n")
-    print(f"Verified Case Ledger snapshot at {args.destination}")
+    except FileExistsError:
+        parser.exit(1, "Destination in use. Choose a new file.\n")
+    except TimeoutError:
+        parser.exit(1, "Database busy. Stop the writer and retry.\n")
+    except (OSError, sqlite3.Error, ValueError):
+        parser.exit(
+            1, "Snapshot failed. Check the database, version and permissions.\n"
+        )
+    print("Verified Case Ledger snapshot.")
 
 
 if __name__ == "__main__":

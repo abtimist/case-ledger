@@ -68,4 +68,10 @@ if __name__ == "__main__":
         app = create_app(Path(root) / "review.sqlite")
         with TestClient(app, base_url="http://127.0.0.1:8131") as client:
             seed(client)
-        uvicorn.run(app, host="127.0.0.1", port=8131, log_level="warning")
+        uvicorn.run(
+            app,
+            host="127.0.0.1",
+            port=8131,
+            log_config="ledger/logging.json",
+            log_level="warning",
+        )

@@ -41,7 +41,7 @@ Paths below use `ledger/` for Python application files, `ledger/migrations/` for
 | Case-data cache policy | Pass | P1 | app.py:243–257 sets `Cache-Control: no-store` on /api/ responses, including validation errors and application-generated 500s. test_cache.py:23–82 covers case work, export, errors and exclusions. |
 | Other browser headers | Fail | P2 | The UI response still lacks CSP, nosniff and Referrer-Policy. The cache change does not address these separate controls. |
 | Validation response privacy | Pass | P1 | app.py:260–313 replaces FastAPI's default draft echo on 422. Only the field location, fixed guidance and required error type are returned. Unknown field names are omitted. test_validation.py checks nested fields, indices, missing fields, header errors and no-store. Intake.tsx:237–249 and Investigation.tsx:79–88 keep the draft and identify the field to correct. |
-| Logging and diagnostics | Fail | P2 | app.py:124–131 keeps trace search in POST bodies. Sample Uvicorn logs showed paths, case IDs and status, with neither the demo note nor trace value. snapshot.py:70–72 can print local paths. No centralized redaction or assurance about unexpected stack traces. |
+| Logging and diagnostics | Pass | P2 | [Diagnostic output](#diagnostic-output) covers the configured local and container launches and snapshot command. diagnostics.py:7–37 writes only approved fields. snapshot.py:63–81 returns fixed messages. Other launchers and external log collectors remain unverified. |
 | Storage and export | Pass | P1 | snapshot.py:24–60 stages a 0600 file, checks schema, integrity and foreign keys, then publishes without replacing an existing file. Handoff.tsx:35–54 downloads the reviewed blob. README.md:31,78–80 documents plaintext, whole-case exports and all-case archives. The database inherits OS permissions. Browser download permissions and retention are outside application control. |
 
 ### 3. Failure handling and state · V2, V4, V16
@@ -111,3 +111,29 @@ The local production and Vite development walkthroughs each saved two findings o
 The follow-up passed all 84 Python tests and 26 Chromium tests locally. To stay offline, the Docker check used the cached Case Ledger runtime with a fresh copy of the application, the production UI build and the pinned Starlette package. All 14 runtime versions matched requirements.txt. The same 26 browser tests passed against that image. The image check used its temporary ID and verified nine handoff hashes across independent restore and restart. A clean rebuild of the repository Dockerfile was outside this check.
 
 The directive concerns HTTP caches. It cannot erase an earlier download or change a preview already held by the browser. Close and reopen the preview to include a new correction. Keep exported files private. No live security scanning, exploit testing, customer data or human study was involved.
+
+## Diagnostic output
+
+This follow-up starts at `02076f8`. The row numbers follow the original 35-item checklist, in order. The baseline evidence comes from source and configuration inspection.
+
+| Checklist row | Before | Change and evidence | Residual status |
+| --- | --- | --- | --- |
+| 14 · 2.9 · Sensitive data in logs or errors | Gap. The earlier 422 fix protected response bodies. The documented Uvicorn launch still formatted the peer, request path and query, and could print exception details. Snapshot output included filenames. | [The handler](../ledger/diagnostics.py) constructs a new record from an allowlist. [The logging configuration](../ledger/logging.json) is used in README.md:131, Dockerfile:26 and both test launchers. The snapshot CLI uses fixed outcomes for success, usage and expected failures. [Four checks](../tests/test_diagnostics.py) verify the output, including a synthetic exception with stack information. | Pass for the documented diagnostics. Keep the launch option and use only fictional data. |
+| 16 · 3.2 · Stack traces or local paths in API errors | Pass for the reviewed API responses. app.py:252–264 already returned a generic 500 and safe 422 guidance. | Retained without changes. test_cache.py:65–78 checks a simulated interruption. test_validation.py checks the allowed response fields. A rejected finding kept its draft and citation, focused the next-step field and saved once after correction. | Pass for the tested responses. The logging change has no effect on the response contract. |
+
+Each line contains a fixed event and severity. A recognized request can add the method and numeric status. Diagnosing a failure now requires the action and status, since request identifiers, paths, free text and tracebacks are intentionally omitted. The config covers the server process after logging starts. A custom launcher, startup errors before configuration, shell history, browser tooling and external collectors are outside this check. Loopback access still provides no identity or ownership checks.
+
+**Repeat locally** with the virtual environment active and `CHROMIUM_PATH` set if needed.
+
+```sh
+ruff check ledger tests
+ruff format --check ledger tests
+python -m pytest -q
+(cd web && npm run build && npm test)
+```
+
+Use the [local command](../README.md#run-without-a-container) with a fresh `LEDGER_DB`, then follow [PX-41](PX-41.md). On CL-2048, cite E101, choose **Add finding**, enter an observation and paste two tab-separated words into **Next step**. Submit, replace the tab with a space and retry. Expect a 422 followed by a 201, with no submitted text in the error or diagnostic output.
+
+**Local results.** 97 Python tests and 27 Chromium tests passed. In the separate PX-41 and form walkthrough, all 59 server lines matched the field allowlist. The original 1,007-byte handoff stayed unchanged. The fresh 1,779-byte version included the late correction. Both matched their previews and all five citation visits returned focus. Reopening the corrected case at 320, 390 and 1440 px in both themes with reduced motion produced six matching downloads.
+
+**Container check.** A read-only container ran the Dockerfile command as UID/GID 10001 with networking disabled except internal loopback. The cached runtime used a read-only mount of the candidate code, UI build and pinned Starlette package. All 14 runtime pins matched. UI, inbox, validation, corrected save and handoff passed, and all 13 server lines matched the allowlist. This check did not rebuild the Dockerfile from scratch.

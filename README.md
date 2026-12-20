@@ -128,10 +128,12 @@ cd web
 npm ci
 npm run build
 cd ..
-python -m uvicorn ledger.app:app --host 127.0.0.1 --port 8000
+python -m uvicorn ledger.app:app --host 127.0.0.1 --port 8000 --log-config ledger/logging.json
 ```
 
 Open [localhost:8000](http://127.0.0.1:8000). For hot reload during UI work, keep the API running and use `npm run dev` inside `web`. Vite proxies `/api` to port 8000.
+
+Keep `--log-config ledger/logging.json` in the command. The container uses it too. Look for `"event": "ready"` at startup. [Server diagnostics](docs/SECURITY.md#diagnostic-output) retain the event, severity and recognized HTTP method and status. Running Uvicorn with its default logging can print request paths and exception details.
 
 The database defaults to `data/ledger.sqlite`. To start a fresh demo without overwriting previous work, supply a new path with `LEDGER_DB` before launching the app. This is a single-user local demo without authentication. Keep it on loopback and use synthetic data only.
 
