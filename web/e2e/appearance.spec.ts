@@ -170,6 +170,19 @@ for (const theme of ["light", "dark"] as const) {
           ).toBeLessThanOrEqual(44);
         }
         await expect(page.getByText("Cite", { exact: true })).toBeVisible();
+        // Keep trace IDs aligned for comparison, with room to wrap on phones.
+        const row = page.locator("#E101");
+        const link = (await row.locator(".trace").boundingBox())!;
+        if (width === 1440) {
+          const source = (await row.locator(".source").boundingBox())!;
+          const second = (await page.locator("#E102 .trace").boundingBox())!;
+          expect(link.x).toBeCloseTo(second.x, 0);
+          expect(link.y).toBeCloseTo(source.y, 0);
+          expect(link.x).toBeGreaterThanOrEqual(source.x + source.width);
+        } else if (width <= 390) {
+          const body = (await row.locator(".event-body").boundingBox())!;
+          expect(link.y).toBeGreaterThanOrEqual(body.y + body.height);
+        }
         await cite.focus();
         await expect(cite).toBeFocused();
         expect(

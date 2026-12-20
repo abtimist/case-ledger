@@ -2,7 +2,7 @@
 
 Trace a support ticket from the first report to a cited finding and a Markdown handoff. Case Ledger runs locally with SQLite and five fictional incidents. It needs no external connections, account setup or API keys at runtime.
 
-![CL-2048 in light mode. E101 and E104 show different payment keys for the same order. The finding cites both events.](docs/workspace.png)
+![CL-2048 with aligned traces. The finding cites E101 and E104 for different payment keys. E102 and E105 show two authorizations. Settlement remains open.](docs/workspace.png)
 
 [View the desktop in dark mode](docs/workspace-dark.png) · [Read the example Markdown handoff](docs/example-handoff.md) · [Run the seeded walkthrough](#try-the-seeded-walkthrough)
 
@@ -34,7 +34,7 @@ Keep the host port bound to loopback. The app accepts requests named `127.0.0.1`
 
 ### Correct a cited event
 
-[Follow the one-minute PX-41 payment handoff](docs/PX-41.md) to compare the original download with the one saved after a late gateway receipt changed the conclusion.
+[Follow the one-minute PX-41 payment handoff](docs/PX-41.md) to compare the original download with the one saved after a late gateway receipt changed the conclusion. See the corrected evidence on [desktop](docs/audit/px41-focus-1440.png) or [a narrow phone](docs/audit/px41-focus-320.png).
 
 For a local event, choose **Add correction**. Expand **Original evidence** to check the source, then describe the mistake, the corrected value and how you verified it. Use up to 600 characters of synthetic text. Choose **Save correction**. If the response is lost, retry the same entry in the open form.
 

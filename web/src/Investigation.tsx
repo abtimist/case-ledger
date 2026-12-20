@@ -5,7 +5,6 @@ import {
   Check,
   ChevronRight,
   FileText,
-  Link2,
   Plus,
   SquarePen,
   X,
@@ -538,8 +537,7 @@ export function Investigation({
                         }
                         aria-label={"Show " + id + (note ? " · " + note : "")}
                       >
-                        <Link2 />
-                        {id}
+                        <code>{id}</code>
                         {note && (
                           <span className="citation-note">· {note}</span>
                         )}

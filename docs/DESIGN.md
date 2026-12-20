@@ -4,23 +4,33 @@ A support engineer needs to establish which request ran, what happened next and 
 
 ## Matched screens
 
-Chromium captured the production app with the same fictional checkout case, finding and assessment. The immediate comparison is [2363ec4](https://github.com/abtimist/case-ledger/tree/2363ec4421528c0bd5d2957c38210af64da3c97b) against the ivory journal. The [earlier audit](https://github.com/abtimist/case-ledger/tree/84746101d5a8f4b0e782d996ebba2e9ff8184464) remains for context. The full-width view includes both cited requests. The phone trace shows only the first request’s three events.
+Chromium captured the production app with the same fictional checkout case, finding and assessment. Compare the [previous journal](https://github.com/abtimist/case-ledger/tree/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae) with the current workspace. The full-width view includes both cited requests and their authorizations. The phone trace shows only the first request’s three events.
 
-| State | Earlier · 8474610 | Before · 2363ec4 | Current journal |
-| --- | --- | --- | --- |
-| 1440 × 900 · light · full chronology | [Original](audit/ledger-before-1440.png) | [Pine](audit/pine-1440.png) | [Ivory](workspace.png) |
-| 390 × 844 · light · req-71a | — | [Pine](audit/pine-light-390.png) | [Ivory](phone-trace.png) |
-| 390 × 844 · dark · req-71a | [Original](audit/ledger-before-390.png) | [Pine](audit/pine-390.png) | [Charcoal](phone-trace-dark.png) |
-| 320 × 700 · light · case identity | [Original](audit/ledger-before-320.png) | [Pine](audit/ledger-after-320.png) | [Ivory](audit/ivory-320.png) |
+| State | 8474610 | 2363ec4 | 6f103e5 | Current |
+| --- | --- | --- | --- | --- |
+| 1440 × 900 · light · full chronology | [Original](audit/ledger-before-1440.png) | [Pine](audit/pine-1440.png) | [Ivory](https://github.com/abtimist/case-ledger/blob/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae/docs/workspace.png) | [Workspace](workspace.png) |
+| 390 × 844 · light · req-71a | — | [Pine](audit/pine-light-390.png) | [Ivory](https://github.com/abtimist/case-ledger/blob/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae/docs/phone-trace.png) | [Trace](phone-trace.png) |
+| 390 × 844 · dark · req-71a | [Original](audit/ledger-before-390.png) | [Pine](audit/pine-390.png) | [Charcoal](https://github.com/abtimist/case-ledger/blob/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae/docs/phone-trace-dark.png) | [Trace](phone-trace-dark.png) |
+| 320 × 700 · light · case identity | [Original](audit/ledger-before-320.png) | [Pine](audit/ledger-after-320.png) | [Ivory](audit/ivory-320.png) | [Case](audit/ledger-320.png) |
 
 [Dark workspace](workspace-dark.png) · [Phone inbox](phone-inbox.png) · [Phone handoff](phone-handoff.png)
+
+## Comparing traces and citations
+
+In CL-2048, compare the payment keys on E101 and E104. Then look for each request’s authorization. At 1440 × 900, the previous layout showed four complete events. Aligning trace IDs beside their sources brings the fifth event, E105, into view at the same zoom. The reader can now see both authorizations together. Whether either payment settled remains open.
+
+The supplied OpenCode reference informed the thin rules, square timeline markers and compact monospaced controls. A local monospace stack aligns UTC times, source labels and traces. Brackets identify the same event in the timeline, finding editor and saved citation. The outlined citation is a button. Focus moves directly to the row, with a stationary outline around the destination. Below 511 px of timeline space, the trace moves below the evidence so long IDs can wrap without crowding the timestamp.
+
+The [appearance checks](../web/e2e/appearance.spec.ts) compare trace positions on consecutive rows at 1440 px and check the narrow layout at 320 and 390 px in both themes. For [PX-41](PX-41.md), follow E506 from the earlier finding. The [desktop view](audit/px41-focus-1440.png) and [320 px view](audit/px41-focus-320.png) show the latest correction and original entry at the same citation target. Both downloads matched their previews. The detached original stayed unchanged. The recordings from this run differ from the linked handoffs only in the new recording timestamps.
+
+The first layout changed the highlight bounds on focus and inserted **Back to finding** above the event detail. The final layout keeps the highlight bounds fixed and places the return action on the source row where space allows. In one [Chromium review](#repeat-the-review) with 4× CPU throttling, all 30 citation jumps reached E101 across three widths and both motion preferences. No animations or layout shifts were recorded in those samples. One of 1,120 frame intervals exceeded 50 ms (100 ms at 320 px with the standard motion preference). These lab checks cannot establish performance on other devices or the effect on human review time.
 
 ## Ivory and black
 
 The supplied Ayscrim Studios reference pairs warm ivory with heavy black type and spare controls. The journal takes that contrast and restraint. It keeps its own symbol, three working areas and chronological layout. No storefront imagery, branding or code is included.
 
 - Start with ink `#000000` on ivory `#FFFDF2`. Respect an existing dark choice with ivory on charcoal `#131311`. An inverted inbox row, a chevron and `aria-current` identify the open case. The primary button also uses the full ink and paper contrast. Other controls have thin outlines.
-- Reserve Source Serif 4 for the journal name. Compact bold Inter headings mark the case, Evidence and Investigation. Thin rules separate events. Tabular monospace aligns UTC times and IDs. Underlined traces filter the list. Outlined citation buttons under **Cites** lead to the matching event.
+- Reserve Source Serif 4 for the journal name. Inter carries the case title and prose. Monospaced headings mark the working areas. Underlined traces filter the list. Outlined citation buttons under **Cites** lead to the matching event.
 - In the old desktop finding the last word of **Leans no** could wrap alone. Keep the assessment together. Priority, assessment and correction still have explicit labels. The checkmark, keyboard ring and highlighted destination remain visible without movement. The [timing comparison](#citation-timing) informed the decision to retire the animated marker.
 
 These are design decisions. Whether they help a reader tell authorization from settlement needs a human test. The [unaided synthetic exercise](PRODUCT.md#repeat-the-exercise-without-a-walkthrough) remains open.
@@ -115,7 +125,7 @@ All 270 activations focused E101. Each build produced 45 animation starts in the
 
 **Decision.** Retire the scale animation. The static marker preserved orientation cues and had a lower median time to focus in both runs. The original seven long gaps cannot be attributed to the animation. The journal had more long intervals overall than the pine build in these two separate runs, including in the controls. Four of the journal’s long gaps with motion occurred at desktop width. Three of its four static gaps came from one 320 px window. This sample cannot separate browser or host variability from rendering costs. A representative phone trace would be needed to assess device performance.
 
-**Shipped behavior.** Two additional runs with no injected CSS exercised the production journal. The standard preference had 1 gap above 50 ms in 1,037 intervals. Reduced motion had 2 in 1,037. The largest was 83.4 ms. All 60 jumps reached the target, with zero animation starts and zero reported layout shifts. Both runs matched all six handoff downloads to their previews. The journal screenshots above come from the final run.
+**Previous ivory journal.** Two additional runs with no injected CSS exercised the production journal. The standard preference had 1 gap above 50 ms in 1,037 intervals. Reduced motion had 2 in 1,037. The largest was 83.4 ms. All 60 jumps reached the target, with zero animation starts and zero reported layout shifts. Both runs matched all six handoff downloads to their previews.
 
 #### Earlier comparison · 8474610 to 2363ec4
 

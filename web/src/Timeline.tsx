@@ -229,47 +229,47 @@ export function Timeline({
                     <Icon size={16} />
                   </span>
                   <b className="source">{e.source}</b>
+                  {e.id === citationId && (
+                    <button
+                      className="back-finding"
+                      aria-keyshortcuts="Escape"
+                      onClick={backToFinding}
+                    >
+                      <CornerUpLeft />
+                      Back to finding
+                    </button>
+                  )}
                   <div className="event-body">
-                    {e.id === citationId && (
-                      <button
-                        className="back-finding"
-                        aria-keyshortcuts="Escape"
-                        onClick={backToFinding}
-                      >
-                        <CornerUpLeft />
-                        Back to finding
-                      </button>
-                    )}
                     <Corrections event={e} />
                     <h3>{e.title}</h3>
                     <p>{e.detail}</p>
-                    {e.trace &&
-                      (traces.get(e.trace)!.length > 1 ? (
-                        <button
-                          className="trace row"
-                          aria-pressed={trace === e.trace}
-                          aria-label={"Follow " + e.trace + " from " + e.id}
-                          onClick={() => follow(trace ? "" : e.trace)}
-                        >
-                          <Link2 size={13} />
-                          {e.trace}
-                        </button>
-                      ) : (
-                        <code className="trace row">
-                          <Link2 size={13} />
-                          {e.trace}
-                        </code>
-                      ))}
-                    {onCorrect && (
-                      <button
-                        className="correct-action"
-                        aria-label={"Add correction to " + e.id}
-                        onClick={() => onCorrect(e)}
-                      >
-                        Add correction
-                      </button>
-                    )}
                   </div>
+                  {e.trace &&
+                    (traces.get(e.trace)!.length > 1 ? (
+                      <button
+                        className="trace row"
+                        aria-pressed={trace === e.trace}
+                        aria-label={"Follow " + e.trace + " from " + e.id}
+                        onClick={() => follow(trace ? "" : e.trace)}
+                      >
+                        <Link2 size={13} />
+                        {e.trace}
+                      </button>
+                    ) : (
+                      <code className="trace row">
+                        <Link2 size={13} />
+                        {e.trace}
+                      </code>
+                    ))}
+                  {onCorrect && (
+                    <button
+                      className="correct-action"
+                      aria-label={"Add correction to " + e.id}
+                      onClick={() => onCorrect(e)}
+                    >
+                      Add correction
+                    </button>
+                  )}
                   <CheckEvent
                     event={e}
                     selected={selected}
