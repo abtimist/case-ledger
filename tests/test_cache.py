@@ -15,7 +15,17 @@ def client(tmp_path):
         yield api
 
 
+def check_browser_headers(response):
+    assert response.headers["Content-Security-Policy"] == (
+        "default-src 'self'; object-src 'none'; base-uri 'none'; "
+        "frame-ancestors 'none'; form-action 'self'"
+    )
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+
+
 def check(response, status):
+    check_browser_headers(response)
     assert response.status_code == status
     assert response.headers.get("cache-control") == "no-store"
 
@@ -79,4 +89,6 @@ def test_unexpected_api_error(tmp_path, monkeypatch):
 
 def test_non_api_responses_keep_their_cache_policy(client):
     for path in ("/", "/openapi.json"):
-        assert client.get(path).headers.get("cache-control") != "no-store"
+        response = client.get(path)
+        check_browser_headers(response)
+        assert response.headers.get("cache-control") != "no-store"

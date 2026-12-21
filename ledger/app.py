@@ -241,19 +241,25 @@ def create_app(path: Path) -> FastAPI:
     if dist.is_dir():
         app.mount("/", StaticFiles(directory=dist, html=True))
 
-    def cache_policy(request: Request, response: Response) -> Response:
+    def response_policy(request: Request, response: Response) -> Response:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; object-src 'none'; base-uri 'none'; "
+            "frame-ancestors 'none'; form-action 'self'"
+        )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
         if request.scope["path"].startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
         return response
 
     @app.middleware("http")
-    async def private_api(request: Request, call_next):
-        return cache_policy(request, await call_next(request))
+    async def protect_response(request: Request, call_next):
+        return response_policy(request, await call_next(request))
 
     # Starlette builds unhandled error responses outside user middleware.
     @app.exception_handler(500)
     async def server_error(request: Request, _exc: Exception):
-        return cache_policy(
+        return response_policy(
             request, PlainTextResponse("Internal Server Error", status_code=500)
         )
 
