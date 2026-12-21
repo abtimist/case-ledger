@@ -137,8 +137,8 @@ for (const theme of ["light", "dark"] as const) {
       if (theme === "dark")
         await page.getByLabel("Switch to dark mode").press("Enter");
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      const paper = "rgb(253, 252, 252)";
-      const ink = "rgb(32, 29, 29)";
+      const paper = "rgb(255, 253, 242)";
+      const ink = "rgb(0, 0, 0)";
       await expect(page.locator("html")).toHaveCSS(
         "background-color",
         theme === "light" ? paper : ink,

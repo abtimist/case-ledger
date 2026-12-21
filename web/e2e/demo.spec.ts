@@ -27,14 +27,9 @@ async function openPreview(page: Page) {
   const dialog = page.getByRole("dialog", { name: "Handoff preview" });
   const region = dialog.getByRole("region", { name: "Markdown snapshot" });
   await expect(region).toBeVisible();
-  const dark =
-    (await page.locator("html").getAttribute("data-theme")) === "dark";
   await expect(region).toHaveCSS("font-family", /monospace$/);
-  await expect(region).toHaveCSS(
-    "background-color",
-    dark ? "rgb(16, 14, 14)" : "rgb(32, 29, 29)",
-  );
-  await expect(region).toHaveCSS("color", "rgb(253, 252, 252)");
+  await expect(region).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect(region).toHaveCSS("color", "rgb(255, 253, 242)");
   await expect(dialog.getByLabel("Close preview")).toBeFocused();
   expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
     true,

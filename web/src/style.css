@@ -1,19 +1,18 @@
 :root {
   color-scheme: light;
-  --bg: #fdfcfc;
-  --panel: #f8f7f7;
-  --wash: #f1eeee;
-  --line: rgb(15 0 0 / 12%);
-  --edge: #c9c6c6;
-  --control: #6e6e73;
-  --text: #201d1d;
-  --sub: #424245;
-  --muted: #646262;
-  --hover: #302c2c;
+  --bg: #fffdf2;
+  --panel: #faf9f1;
+  --wash: #eeede5;
+  --line: rgb(0 0 0 / 12%);
+  --edge: #c2c2ba;
+  --control: #666;
+  --text: #000;
+  --sub: #333;
+  --muted: #565656;
+  --hover: #282828;
   --focus: #0056b3;
   --danger: #a50011;
-  --warning: #905506;
-  --terminal: #201d1d;
+  --warning: #6b5300;
   --mono:
     "JetBrains Mono", "IBM Plex Mono", "Noto Sans Mono", ui-monospace,
     "SFMono-Regular", Consolas, "Liberation Mono", monospace;
@@ -28,20 +27,19 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #201d1d;
-  --panel: #282525;
-  --wash: #353131;
-  --line: rgb(253 252 252 / 16%);
-  --edge: #575252;
-  --control: #aba7a7;
-  --text: #fdfcfc;
-  --sub: #ece9e9;
-  --muted: #c4c0c0;
-  --hover: #dfdbdb;
+  --bg: #000;
+  --panel: #111;
+  --wash: #202020;
+  --line: rgb(255 255 255 / 16%);
+  --edge: #555;
+  --control: #aaa;
+  --text: #fffdf2;
+  --sub: #eee;
+  --muted: #c6c6c6;
+  --hover: #ddd;
   --focus: #86c6ff;
   --danger: #ffa698;
   --warning: #ffc684;
-  --terminal: #100e0e;
 }
 ::selection {
   background: var(--text);
@@ -304,10 +302,11 @@ nav {
 }
 
 .ticket[aria-current] {
-  background: var(--wash);
-  color: var(--text);
-  border-inline-start: 3px solid var(--text);
-  padding-inline-start: 5px;
+  background: var(--text);
+  color: var(--bg);
+}
+.ticket[aria-current] :is(strong, .priority, .trace-match) {
+  color: inherit;
 }
 .ticket[aria-current] code {
   font-weight: 700;
@@ -757,7 +756,7 @@ dialog {
   max-height: 94dvh;
 }
 dialog::backdrop {
-  background: rgb(15 0 0 / 60%);
+  background: rgb(0 0 0 / 60%);
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -1237,8 +1236,8 @@ nav section + section {
   padding: 24px;
   border-block-start: 1px solid var(--line);
   font: 400 var(--caption)/1.5 var(--mono);
-  background: var(--terminal);
-  color: #fdfcfc;
+  background: #000;
+  color: #fffdf2;
   --focus: #86c6ff;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1246,8 +1245,8 @@ nav section + section {
   outline-offset: -4px;
 }
 .preview pre::selection {
-  background: #fdfcfc;
-  color: var(--terminal);
+  background: #fffdf2;
+  color: #000;
 }
 .preview footer {
   flex-wrap: wrap;

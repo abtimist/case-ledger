@@ -9,15 +9,15 @@ A support engineer needs to establish which request ran, what happened next and 
 | One monospaced family throughout | Use local monospace for the inbox, case, editors, feedback and export. Prefer JetBrains Mono, IBM Plex Mono or Noto Sans Mono when installed. No commercial font or font download is required. |
 | Type hierarchy | Use a 38 px case title on wide screens, 16 px headings and prose, and 14 px captions and compact controls. Reduce the title on phones. Keep UTC stamps and evidence IDs aligned. |
 | ASCII identity and navigation | An original Case Ledger letter grid, bracketed actions, text checkboxes and disclosure markers share a vocabulary. Keep native form controls, keyboard behavior and accessible labels. In the narrowest timeline, **Group** uses a bold underline for its selected state so the filter and count can stay together. |
-| Cream, ink and functional color | Use warm cream `#fdfcfc` and ink `#201d1d`, with the existing dark preference. Reserve accent colors for focus, priority, warnings and errors. Pair states with text or symbols. |
+| Cream, ink and functional color | Use warm ivory `#fffdf2` and black `#000000`. Reverse the pair in dark mode and use neutral grays for its secondary surfaces. Reserve accent colors for focus, priority, warnings and errors. Pair states with text or symbols. |
 | Flat structure and spacing | Use thin rules, square panels, 4 px controls, a 56 px toolbar and 4–32 px working intervals. A 96 px marketing section gap would separate evidence from its citations. |
-| One dark terminal panel | The handoff preview displays the actual Markdown file on ink, with a deeper background in dark mode. Opening, reviewing and downloading it remain separate actions. |
+| One dark terminal panel | The handoff preview displays the actual Markdown file on black in both themes. Opening, reviewing and downloading it remain separate actions. |
 | Component equivalents | Apply list rows to cases and events, tabs to finding type, expandable rows to correction history and inline links to traces. Keep the single-user storage note as the footer. |
 | Outside the workflow | Marketing navigation, install snippets, testimonials, news badges, chart tiles and a simulated product hero have no investigation task. The app keeps its dark theme, mobile layouts, error states and static focus cues. |
 
 ## Matched screens
 
-Chromium captured the production app with the same fictional checkout case, finding and assessment. Compare the [previous journal](https://github.com/abtimist/case-ledger/blob/d9072b5dbb12cb9791ca730c1242d10d54a93e34/docs/workspace.png) with the current workspace. The full-width view includes both cited requests and their authorizations. The phone trace shows only the first request’s three events.
+Chromium captured the production app with the same fictional checkout case, finding and assessment. Compare the [previous palette](https://github.com/abtimist/case-ledger/blob/f3c153a478bb03ac5e1af6deefdcf97445533057/docs/workspace.png) with the current workspace. The full-width view includes both cited requests and their authorizations. The phone trace shows only the first request’s three events.
 
 | State | 8474610 | 2363ec4 | 6f103e5 | d9072b5 | Current |
 | --- | --- | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ In an early version of the all-monospace layout, five of six event IDs broke acr
 
 ## Ivory and black
 
-The earlier Ayscrim Studios reference informed the warm paper, heavy headings and restrained controls. The [ivory version](https://github.com/abtimist/case-ledger/tree/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae) used Source Serif 4 for the journal name, Inter for prose and a solid ink row for the active case. The current version uses a monospace wordmark, a leading rule, a `>` marker and `aria-current`. The question assessment stays together, and the [timing comparison](#citation-timing) informed the decision to keep focus stationary.
+The earlier Ayscrim Studios reference informed the warm paper, heavy headings and restrained controls. The [ivory version](https://github.com/abtimist/case-ledger/tree/6f103e5038d3cf6c67a67173c1c2f71f1d0095ae) used Source Serif 4 for the journal name, Inter for prose and a solid ink row for the active case. The current version uses a monospace wordmark, a solid reverse-color row, a `>` marker and `aria-current`. The question assessment stays together, and the [timing comparison](#citation-timing) informed the decision to keep focus stationary.
 
 Whether these decisions help a reader tell authorization from settlement needs a human test. The [unaided synthetic exercise](PRODUCT.md#repeat-the-exercise-without-a-walkthrough) remains open.
 
@@ -84,14 +84,14 @@ Both themes were exercised at widths of 320, 390, 768, 1024, 1280 and 1440 CSS p
 
 | Sample | Pine light | Pine dark | Ivory | Charcoal | Current light | Current dark |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Disabled preview label | 7.61:1 | 10.52:1 | 6.52:1 | 8.51:1 | 5.25:1 | 7.12:1 |
-| Source and UTC time on selected evidence | 5.08:1 and 7.95:1 | 5.79:1 and 7.93:1 | 11.34:1 | 9.44:1 | 8.68:1 | 10.64:1 |
-| Selected ID | 6.23:1 | 7.77:1 | 17.26:1 | 12.60:1 | 14.51:1 | 12.54:1 |
-| Primary action | 7.52:1 | 10.07:1 | 20.58:1 | 20.58:1 | 16.34:1 | 16.34:1 |
-| Checkbox focus ring | 5.55:1 | 8.22:1 | 6.25:1 | 7.93:1 | 6.10:1 | 7.06:1 |
-| Unchecked control | 4.47:1 | 5.81:1 | 5.38:1 | 7.40:1 | 4.95:1 | 7.03:1 |
-| Selected case title · desktop | — | — | 20.58:1 | 20.58:1 | 14.51:1 | 12.54:1 |
-| Selected case priority · desktop | — | — | 20.58:1 | 20.58:1 | 6.98:1 | 6.83:1 |
+| Disabled preview label | 7.61:1 | 10.52:1 | 6.52:1 | 8.51:1 | 6.25:1 | 9.54:1 |
+| Source and UTC time on selected evidence | 5.08:1 and 7.95:1 | 5.79:1 and 7.93:1 | 11.34:1 | 9.44:1 | 10.76:1 | 14.04:1 |
+| Selected ID | 6.23:1 | 7.77:1 | 17.26:1 | 12.60:1 | 17.88:1 | 15.97:1 |
+| Primary action | 7.52:1 | 10.07:1 | 20.58:1 | 20.58:1 | 20.58:1 | 20.58:1 |
+| Checkbox focus ring | 5.55:1 | 8.22:1 | 6.25:1 | 7.93:1 | 6.00:1 | 8.95:1 |
+| Unchecked control | 4.47:1 | 5.81:1 | 5.38:1 | 7.40:1 | 5.63:1 | 9.04:1 |
+| Selected case title · desktop | — | — | 20.58:1 | 20.58:1 | 20.58:1 | 20.58:1 |
+| Selected case priority · desktop | — | — | 20.58:1 | 20.58:1 | 20.58:1 | 20.58:1 |
 
 The earlier reviews measured the unchecked border. The current check samples the visible `[ ]` glyph. Values matched at 320 and 1440 px for controls shared by both widths. The inbox is separate on phones. All current samples met the checks of 4.5:1 for text and 3:1 for control indicators and focus. This automated Chromium review cannot establish full accessibility, physical-device behavior or human review time.
 
@@ -113,7 +113,7 @@ The review opens CL-2048, follows req-71a, clears it and cites E101 and E104 wit
 
 Chromium 156.0.8078.79 ran headless on Linux with a device scale factor of 1. The sample starts after loading, capture and download checks. In dark mode, apply 4× CPU throttling through the Chromium DevTools Protocol. Focus **Show E101**, wait 300 ms, then press Enter five times with 350 ms on the destination and 150 ms back on the citation each time. The test checks focus immediately after each activation. It records successive animation-frame timestamps and every layout-shift entry, including those near input. Repeat with reduced motion. The measurements cover this interaction only.
 
-**Current review.** All 30 activations focused E101. Chromium recorded zero animation starts or layout shifts during these samples. Two of 1,055 frame intervals exceeded 50 ms, both at 1440 px (66.7 ms with the standard preference and 66.6 ms with reduced motion). At 390 and 320 px no interval exceeded 50 ms. For comparison, [the prior run](https://github.com/abtimist/case-ledger/blob/d9072b5dbb12cb9791ca730c1242d10d54a93e34/docs/DESIGN.md#comparing-traces-and-citations) recorded one such gap in 1,120 intervals. These separate runs cannot attribute occasional gaps to the design or predict smoothness on another device.
+**Current review.** All 30 activations focused E101. Chromium recorded no animation starts, layout shifts or gaps over 50 ms in 1,089 frame intervals. The largest interval was 33.4 ms. The [previous palette](https://github.com/abtimist/case-ledger/blob/f3c153a478bb03ac5e1af6deefdcf97445533057/docs/DESIGN.md#citation-timing) recorded two gaps in 1,055 intervals. Separate runs cannot establish a speed improvement or predict smoothness on other devices.
 
 #### Interleaved comparison
 
